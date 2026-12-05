@@ -1,32 +1,120 @@
 package com.example.hitasshop.feature
 
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.hitasshop.feature.catalog.ProductEditScreen
 import com.example.hitasshop.feature.catalog.ProductListScreen
+import com.example.hitasshop.feature.parties.CustomerEditScreen
+import com.example.hitasshop.feature.parties.PartiesScreen
+import com.example.hitasshop.feature.parties.PartyDetailScreen
+import com.example.hitasshop.feature.parties.SupplierEditScreen
+import com.example.hitasshop.feature.purchase.PurchaseScreen
+import com.example.hitasshop.feature.sale.SaleScreen
 
 @Composable
 fun StoreNavigation() {
     val navController = rememberNavController()
-    NavHost(navController = navController, startDestination = "catalog") {
-        composable("catalog") {
-            ProductListScreen(
-                onAdd = { navController.navigate("product/new") },
-                onEdit = { id -> navController.navigate("product/$id") },
-            )
-        }
-        composable(
-            route = "product/{productId}",
-            arguments = listOf(navArgument("productId") { type = NavType.StringType }),
+    val backStack by navController.currentBackStackEntryAsState()
+    val route = backStack?.destination?.route
+    val topTabs = listOf(
+        "sale" to "Bán",
+        "purchase" to "Nhập",
+        "catalog" to "Hàng",
+        "parties" to "Nợ",
+    )
+
+    Scaffold(
+        bottomBar = {
+            if (route in topTabs.map { it.first }) {
+                NavigationBar {
+                    topTabs.forEach { (r, label) ->
+                        NavigationBarItem(
+                            selected = route == r,
+                            onClick = {
+                                navController.navigate(r) {
+                                    popUpTo("sale") { saveState = true }
+                                    launchSingleTop = true
+                                    restoreState = true
+                                }
+                            },
+                            icon = { Text(label.take(1)) },
+                            label = { Text(label) },
+                        )
+                    }
+                }
+            }
+        },
+    ) { padding ->
+        NavHost(
+            navController = navController,
+            startDestination = "sale",
+            modifier = Modifier.padding(padding),
         ) {
-            ProductEditScreen(
-                onSaved = { navController.popBackStack() },
-                onBack = { navController.popBackStack() },
-            )
+            composable("sale") {
+                SaleScreen(
+                    onAddCustomer = { navController.navigate("customer/new") },
+                    onSaved = { },
+                )
+            }
+            composable("purchase") {
+                PurchaseScreen(
+                    onAddSupplier = { navController.navigate("supplier/new") },
+                    onSaved = { },
+                )
+            }
+            composable("catalog") {
+                ProductListScreen(
+                    onAdd = { navController.navigate("product/new") },
+                    onEdit = { id -> navController.navigate("product/$id") },
+                )
+            }
+            composable("parties") {
+                PartiesScreen(
+                    onSelectParty = { type, id -> navController.navigate("party/${type.name}/$id") },
+                )
+            }
+            composable(
+                route = "product/{productId}",
+                arguments = listOf(navArgument("productId") { type = NavType.StringType }),
+            ) {
+                ProductEditScreen(
+                    onSaved = { navController.popBackStack() },
+                    onBack = { navController.popBackStack() },
+                )
+            }
+            composable("customer/new") {
+                CustomerEditScreen(
+                    onSaved = { navController.popBackStack() },
+                    onBack = { navController.popBackStack() },
+                )
+            }
+            composable("supplier/new") {
+                SupplierEditScreen(
+                    onSaved = { navController.popBackStack() },
+                    onBack = { navController.popBackStack() },
+                )
+            }
+            composable(
+                route = "party/{type}/{partyId}",
+                arguments = listOf(
+                    navArgument("type") { type = NavType.StringType },
+                    navArgument("partyId") { type = NavType.StringType },
+                ),
+            ) {
+                PartyDetailScreen(onBack = { navController.popBackStack() })
+            }
         }
     }
 }
