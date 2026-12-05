@@ -32,6 +32,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.hitasshop.domain.Quantities
+import com.example.hitasshop.domain.VndFormat
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -130,7 +131,7 @@ fun PurchaseScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
                         val qtyStr = Quantities.format(line.qtyBase, emptyList())
-                        Text("${line.productName} ($qtyStr ${line.unitName}) · ${line.lineTotal}đ")
+                        Text("${line.productName} ($qtyStr ${line.unitName}) · ${VndFormat.format(line.lineTotal)}đ")
                         TextButton(onClick = { viewModel.removeLine(idx) }) { Text("Xóa") }
                     }
                     HorizontalDivider()
@@ -138,7 +139,7 @@ fun PurchaseScreen(
             }
 
             state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-            Text("Tổng: ${state.total}đ · Còn nợ: ${state.debt}đ")
+            Text("Tổng: ${VndFormat.format(state.total)}đ · Còn nợ: ${VndFormat.format(state.debt)}đ")
             OutlinedTextField(
                 value = state.paidText,
                 onValueChange = viewModel::setPaid,

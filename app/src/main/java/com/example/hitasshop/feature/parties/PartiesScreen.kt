@@ -25,6 +25,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.example.hitasshop.domain.VndFormat
 import com.example.hitasshop.domain.model.PartyType
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -48,8 +49,8 @@ fun PartiesScreen(
                 .padding(padding),
         ) {
             TabRow(selectedTabIndex = tab) {
-                Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text("Khách nợ ($totalReceivable đ)") })
-                Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text("Nợ NCC ($totalPayable đ)") })
+                Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text("Khách nợ (${VndFormat.format(totalReceivable)}đ)") })
+                Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text("Nợ NCC (${VndFormat.format(totalPayable)}đ)") })
             }
             LazyColumn(modifier = Modifier.fillMaxSize()) {
                 if (tab == 0) {
@@ -62,7 +63,7 @@ fun PartiesScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
                             Text(c.name)
-                            Text("${c.balance}đ")
+                            Text("${VndFormat.format(c.balance)}đ")
                         }
                         HorizontalDivider()
                     }
@@ -76,7 +77,7 @@ fun PartiesScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
                             Text(s.name)
-                            Text("${s.balance}đ")
+                            Text("${VndFormat.format(s.balance)}đ")
                         }
                         HorizontalDivider()
                     }

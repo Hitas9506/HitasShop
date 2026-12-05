@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.hitasshop.domain.Quantities
 import com.example.hitasshop.domain.Summary
+import com.example.hitasshop.domain.VndFormat
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -64,9 +65,9 @@ private fun SummaryCard(title: String, s: Summary) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium)
-            Text("Doanh thu: ${s.revenue}đ (${s.invoiceCount} đơn)")
-            Text("Lời gộp: ${s.grossProfit}đ")
-            Text("Ghi nợ: ${s.debtIssued}đ")
+            Text("Doanh thu: ${VndFormat.format(s.revenue)}đ (${s.invoiceCount} đơn)")
+            Text("Lời gộp: ${VndFormat.format(s.grossProfit)}đ")
+            Text("Ghi nợ: ${VndFormat.format(s.debtIssued)}đ")
         }
     }
 }

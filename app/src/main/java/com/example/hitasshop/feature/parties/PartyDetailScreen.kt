@@ -30,6 +30,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.hitasshop.domain.LedgerResult
+import com.example.hitasshop.domain.VndFormat
 import com.example.hitasshop.domain.model.PartyType
 import kotlinx.coroutines.launch
 
@@ -83,7 +84,7 @@ fun PartyDetailScreen(
                             is LedgerResult.Ok -> {
                                 amountText = ""
                                 note = ""
-                                "Đã ghi nhận. Còn nợ: ${res.newBalance}đ"
+                                "Đã ghi nhận. Còn nợ: ${VndFormat.format(res.newBalance)}đ"
                             }
                             LedgerResult.NonPositive -> "Số tiền phải lớn hơn 0"
                             LedgerResult.ExceedsBalance -> "Số tiền vượt quá công nợ hiện tại"
@@ -103,7 +104,7 @@ fun PartyDetailScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
                         Text(p.note.ifBlank { actionLabel })
-                        Text("${p.amount}đ")
+                        Text("${VndFormat.format(p.amount)}đ")
                     }
                     HorizontalDivider()
                 }

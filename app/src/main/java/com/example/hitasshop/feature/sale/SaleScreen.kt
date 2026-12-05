@@ -36,6 +36,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.hitasshop.domain.SaleError
 import com.example.hitasshop.domain.SaleOutcome
 import com.example.hitasshop.domain.SaleWarning
+import com.example.hitasshop.domain.VndFormat
 import com.example.hitasshop.domain.model.PriceTier
 import com.example.hitasshop.feature.purchase.SubmitResult
 import kotlinx.coroutines.launch
@@ -148,8 +149,8 @@ fun SaleScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text("${line.productName} · ${line.qtyBase / line.factor} ${line.unitName}")
-                            val overrideNote = if (line.isOverridden) " (đã sửa, niêm yết ${line.listPrice}đ)" else ""
-                            Text("${line.unitPrice}đ$overrideNote = ${line.lineTotal}đ")
+                            val overrideNote = if (line.isOverridden) " (đã sửa, niêm yết ${VndFormat.format(line.listPrice)}đ)" else ""
+                            Text("${VndFormat.format(line.unitPrice)}đ$overrideNote = ${VndFormat.format(line.lineTotal)}đ")
                         }
                         TextButton(onClick = { viewModel.removeLine(idx) }) { Text("Xóa") }
                     }
@@ -170,14 +171,14 @@ fun SaleScreen(
                 }
                 is SaleOutcome.Ok -> {
                     p.warnings.filterIsInstance<SaleWarning.BelowCost>().forEach {
-                        Text("Cảnh báo: bán dưới giá vốn (${it.lineTotal}đ < ${it.costTotal}đ)", color = MaterialTheme.colorScheme.error)
+                        Text("Cảnh báo: bán dưới giá vốn (${VndFormat.format(it.lineTotal)}đ < ${VndFormat.format(it.costTotal)}đ)", color = MaterialTheme.colorScheme.error)
                     }
                 }
                 null -> Unit
             }
 
             state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-            Text("Tổng: ${state.total}đ · Còn nợ: ${state.debt}đ")
+            Text("Tổng: ${VndFormat.format(state.total)}đ · Còn nợ: ${VndFormat.format(state.debt)}đ")
             OutlinedTextField(
                 value = state.paidText,
                 onValueChange = viewModel::setPaid,

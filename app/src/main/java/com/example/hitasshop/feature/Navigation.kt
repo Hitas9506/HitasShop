@@ -17,6 +17,7 @@ import androidx.navigation.navArgument
 import com.example.hitasshop.feature.catalog.ProductEditScreen
 import com.example.hitasshop.feature.catalog.ProductListScreen
 import com.example.hitasshop.feature.dashboard.DashboardScreen
+import com.example.hitasshop.feature.invoice.InvoiceScreen
 import com.example.hitasshop.feature.parties.CustomerEditScreen
 import com.example.hitasshop.feature.parties.PartiesScreen
 import com.example.hitasshop.feature.parties.PartyDetailScreen
@@ -67,7 +68,7 @@ fun StoreNavigation() {
             composable("sale") {
                 SaleScreen(
                     onAddCustomer = { navController.navigate("customer/new") },
-                    onSaved = { },
+                    onSaved = { number -> navController.navigate("invoice/$number") },
                 )
             }
             composable("purchase") {
@@ -119,6 +120,12 @@ fun StoreNavigation() {
                 ),
             ) {
                 PartyDetailScreen(onBack = { navController.popBackStack() })
+            }
+            composable(
+                route = "invoice/{invoiceId}",
+                arguments = listOf(navArgument("invoiceId") { type = NavType.StringType }),
+            ) {
+                InvoiceScreen(onBack = { navController.popBackStack() })
             }
         }
     }

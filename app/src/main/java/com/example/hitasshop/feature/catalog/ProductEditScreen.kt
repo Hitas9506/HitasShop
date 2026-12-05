@@ -33,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.example.hitasshop.domain.VndFormat
 import com.example.hitasshop.domain.model.PriceKind
 import com.example.hitasshop.domain.model.PriceTier
 import kotlinx.coroutines.launch
@@ -179,7 +180,7 @@ fun ProductEditScreen(
             state.prices.forEach { r ->
                 val uName = state.units.find { it.id == r.unitId }?.name ?: r.unitId
                 val preview = viewModel.previewPrice(r.unitId, r.tier)
-                Text("$uName · ${tierLabel(r.tier)}: ${r.kind} ${r.value}" + (preview?.let { " (≈ $it đ)" } ?: ""))
+                Text("$uName · ${tierLabel(r.tier)}: ${r.kind} ${r.value}" + (preview?.let { " (≈ ${VndFormat.format(it)}đ)" } ?: ""))
             }
 
             state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
