@@ -1,0 +1,232 @@
+package com.example.hitasshop.feature.sale
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.hitasshop.domain.InvoiceNumber
+import com.example.hitasshop.domain.LineMath
+import com.example.hitasshop.domain.PriceResolver
+import com.example.hitasshop.domain.Quantities
+import com.example.hitasshop.domain.SaleBuilder
+import com.example.hitasshop.domain.SaleDraft
+import com.example.hitasshop.domain.SaleDraftLine
+import com.example.hitasshop.domain.SaleOutcome
+import com.example.hitasshop.domain.model.Customer
+import com.example.hitasshop.domain.model.PriceTier
+import com.example.hitasshop.domain.model.Product
+import com.example.hitasshop.domain.repo.CustomerRepository
+import com.example.hitasshop.domain.repo.ProductRepository
+import com.example.hitasshop.domain.repo.SaleRepository
+import com.example.hitasshop.feature.purchase.SubmitResult
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import java.time.Clock
+import java.time.ZoneId
+import javax.inject.Inject
+import kotlin.random.Random
+
+data class SaleUiLine(
+    val productId: String,
+    val productName: String,
+    val unitId: String,
+    val unitName: String,
+    val factor: Long,
+    val qtyBase: Long,
+    val listPrice: Long,
+    val unitPrice: Long,
+    val isOverridden: Boolean,
+    val lineTotal: Long,
+)
+
+data class SaleUiState(
+    val customers: List<Customer> = emptyList(),
+    val products: List<Product> = emptyList(),
+    val selectedCustomerId: String? = null,
+    val tier: PriceTier = PriceTier.RETAIL,
+    val lines: List<SaleUiLine> = emptyList(),
+    val total: Long = 0L,
+    val paid: Long = 0L,
+    val paidText: String = "",
+    val debt: Long = 0L,
+    val preview: SaleOutcome? = null,
+    val error: String? = null,
+)
+
+@HiltViewModel
+class SaleViewModel @Inject constructor(
+    private val products: ProductRepository,
+    private val customers: CustomerRepository,
+    private val sales: SaleRepository,
+    private val clock: Clock,
+    private val random: Random,
+) : ViewModel() {
+
+    private data class DraftEntry(
+        val productId: String,
+        val unitId: String,
+        val qtyBase: Long,
+        val overrideUnitPrice: Long? = null,
+    )
+
+    private val entries = mutableListOf<DraftEntry>()
+    private var productMap: Map<String, Product> = emptyMap()
+    private var customerMap: Map<String, Customer> = emptyMap()
+    private var paidManuallyEdited = false
+
+    private val _state = MutableStateFlow(SaleUiState())
+    val state: StateFlow<SaleUiState> = _state.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            products.observeAll().collect { list ->
+                productMap = list.associateBy { it.id }
+                _state.update { it.copy(products = list.sortedBy { p -> p.name.lowercase() }) }
+                recompute()
+            }
+        }
+        viewModelScope.launch {
+            customers.observeCustomers().collect { list ->
+                customerMap = list.associateBy { it.id }
+                _state.update { it.copy(customers = list.sortedBy { c -> c.name.lowercase() }) }
+            }
+        }
+    }
+
+    fun selectCustomer(id: String?) {
+        val tier = if (id == null) PriceTier.WALK_IN else customerMap[id]?.defaultTier ?: _state.value.tier
+        _state.update { it.copy(selectedCustomerId = id, tier = tier, error = null) }
+        recompute()
+    }
+
+    fun setTier(t: PriceTier) {
+        _state.update { it.copy(tier = t, error = null) }
+        recompute()
+    }
+
+    fun addLine(productId: String, unitId: String, qtyText: String) {
+        val product = productMap[productId] ?: return setError("Không tìm thấy hàng")
+        val unit = product.units.find { it.id == unitId } ?: return setError("Không tìm thấy đơn vị")
+        val qtyBase = Quantities.parse(qtyText, unit.factor) ?: return setError("Số lượng không hợp lệ")
+        entries += DraftEntry(productId, unitId, qtyBase)
+        _state.update { it.copy(error = null) }
+        recompute()
+    }
+
+    fun setLineQty(index: Int, qtyText: String) {
+        val entry = entries.getOrNull(index) ?: return
+        val unit = productMap[entry.productId]?.units?.find { it.id == entry.unitId } ?: return
+        val qtyBase = Quantities.parse(qtyText, unit.factor) ?: return setError("Số lượng không hợp lệ")
+        entries[index] = entry.copy(qtyBase = qtyBase)
+        _state.update { it.copy(error = null) }
+        recompute()
+    }
+
+    fun overridePrice(index: Int, price: Long?) {
+        val entry = entries.getOrNull(index) ?: return
+        entries[index] = entry.copy(overrideUnitPrice = price)
+        _state.update { it.copy(error = null) }
+        recompute()
+    }
+
+    fun removeLine(index: Int) {
+        if (index !in entries.indices) return
+        entries.removeAt(index)
+        _state.update { it.copy(error = null) }
+        recompute()
+    }
+
+    fun setPaid(amountText: String) {
+        paidManuallyEdited = true
+        val cleaned = amountText.trim().replace(".", "").replace(",", "")
+        val paid = if (cleaned.isEmpty()) 0L else cleaned.toLongOrNull() ?: return setError("Số tiền không hợp lệ")
+        _state.update { it.copy(paid = paid, paidText = amountText, error = null) }
+        recompute()
+    }
+
+    suspend fun submit(): SubmitResult {
+        val s = _state.value
+        val number = InvoiceNumber.generate("HD", clock.instant(), ZoneId.of("Asia/Ho_Chi_Minh"), random)
+        val draft = SaleDraft(
+            customerId = s.selectedCustomerId,
+            tier = s.tier,
+            lines = entries.map { SaleDraftLine(it.productId, it.unitId, it.qtyBase, it.overrideUnitPrice) },
+            paid = s.paid,
+        )
+        val customer = s.selectedCustomerId?.let { customerMap[it] }
+        return when (val out = SaleBuilder.build(draft, productMap, customer, number, clock.instant())) {
+            is SaleOutcome.Ok -> {
+                sales.commit(out)
+                entries.clear()
+                paidManuallyEdited = false
+                _state.update {
+                    it.copy(lines = emptyList(), total = 0L, paid = 0L, paidText = "", debt = 0L, preview = null, error = null)
+                }
+                SubmitResult.Saved(number)
+            }
+            is SaleOutcome.Rejected -> {
+                val msg = out.error.toString()
+                setError(msg)
+                SubmitResult.Failed(msg)
+            }
+        }
+    }
+
+    private fun recompute() {
+        val current = _state.value
+        val uiLines = entries.mapNotNull { entry ->
+            val p = productMap[entry.productId] ?: return@mapNotNull null
+            val u = p.units.find { it.id == entry.unitId } ?: return@mapNotNull null
+            val resolved = PriceResolver.price(p, u.id, current.tier)
+            val listPrice = resolved ?: entry.overrideUnitPrice ?: 0L
+            val unitPrice = entry.overrideUnitPrice ?: listPrice
+            SaleUiLine(
+                productId = p.id,
+                productName = p.name,
+                unitId = u.id,
+                unitName = u.name,
+                factor = u.factor,
+                qtyBase = entry.qtyBase,
+                listPrice = listPrice,
+                unitPrice = unitPrice,
+                isOverridden = entry.overrideUnitPrice != null,
+                lineTotal = LineMath.lineTotal(unitPrice, entry.qtyBase, u.factor),
+            )
+        }
+        val total = uiLines.sumOf { it.lineTotal }
+        val paid = if (paidManuallyEdited) current.paid else total
+        val paidText = if (paidManuallyEdited) current.paidText else total.toString()
+        val preview = if (entries.isEmpty()) {
+            null
+        } else {
+            SaleBuilder.build(
+                draft = SaleDraft(
+                    customerId = current.selectedCustomerId,
+                    tier = current.tier,
+                    lines = entries.map { SaleDraftLine(it.productId, it.unitId, it.qtyBase, it.overrideUnitPrice) },
+                    paid = paid,
+                ),
+                products = productMap,
+                customer = current.selectedCustomerId?.let { customerMap[it] },
+                number = "PREVIEW",
+                now = clock.instant(),
+            )
+        }
+        _state.update {
+            it.copy(
+                lines = uiLines,
+                total = total,
+                paid = paid,
+                paidText = paidText,
+                debt = total - paid,
+                preview = preview,
+            )
+        }
+    }
+
+    private fun setError(msg: String) {
+        _state.update { it.copy(error = msg) }
+    }
+}
