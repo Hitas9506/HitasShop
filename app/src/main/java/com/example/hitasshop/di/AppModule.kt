@@ -10,7 +10,10 @@ import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import java.time.Clock
+import java.time.ZoneId
 import javax.inject.Singleton
+import kotlin.random.Random
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -34,4 +37,13 @@ object FirebaseModule {
     @Provides
     @Singleton
     fun provideStorePaths(): StorePaths = StorePaths("family")
+
+    @Provides
+    fun provideClock(): Clock = Clock.systemDefaultZone()
+
+    @Provides
+    fun provideZoneId(): ZoneId = ZoneId.of("Asia/Ho_Chi_Minh")
+
+    @Provides
+    fun provideRandom(): Random = Random.Default
 }
