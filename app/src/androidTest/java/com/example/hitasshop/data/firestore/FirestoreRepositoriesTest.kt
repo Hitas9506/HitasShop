@@ -1,0 +1,100 @@
+package com.example.hitasshop.data.firestore
+
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.example.hitasshop.core.StorePaths
+import com.example.hitasshop.domain.SaleBuilder
+import com.example.hitasshop.domain.SaleDraft
+import com.example.hitasshop.domain.SaleDraftLine
+import com.example.hitasshop.domain.SaleOutcome
+import com.example.hitasshop.domain.model.Cost
+import com.example.hitasshop.domain.model.PriceKind
+import com.example.hitasshop.domain.model.PriceRule
+import com.example.hitasshop.domain.model.PriceTier
+import com.example.hitasshop.domain.model.Product
+import com.example.hitasshop.domain.model.UnitDef
+import com.google.firebase.FirebaseApp
+import com.google.firebase.FirebaseOptions
+import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.tasks.await
+import org.junit.Assert.assertEquals
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.time.Instant
+
+@RunWith(AndroidJUnit4::class)
+class FirestoreRepositoriesTest {
+    private lateinit var dbA: FirebaseFirestore
+    private lateinit var dbB: FirebaseFirestore
+    private lateinit var products: FirestoreProductRepository
+    private val paths = StorePaths("test")
+
+    private fun wire() = Product(
+        id = "p1",
+        name = "Dây điện 2.5",
+        category = "Đồ điện",
+        units = listOf(UnitDef("roll", "cuộn", 1000), UnitDef("m", "m", 100), UnitDef("cm", "cm", 1)),
+        purchaseUnitId = "roll",
+        stockBase = 2500L,
+        stockValue = 500_000L,
+        currentCost = Cost("roll", 200_000L),
+        prices = listOf(PriceRule("roll", PriceTier.RETAIL, PriceKind.FIXED, 230_000L)),
+    )
+
+    private fun saleOk(number: String, qtyBase: Long): SaleOutcome.Ok =
+        SaleBuilder.build(
+            SaleDraft(null, PriceTier.RETAIL, listOf(SaleDraftLine("p1", "roll", qtyBase)), 230_000L),
+            mapOf("p1" to wire()),
+            null,
+            number,
+            Instant.EPOCH,
+        ) as SaleOutcome.Ok
+
+    private fun emulatorFirestore(name: String): FirebaseFirestore {
+        val ctx = InstrumentationRegistry.getInstrumentation().targetContext
+        val app = FirebaseApp.getApps(ctx).find { it.name == name }
+            ?: FirebaseApp.initializeApp(
+                ctx,
+                FirebaseOptions.Builder().setProjectId("demo-test").setApplicationId("1:1:android:1").build(),
+                name,
+            )
+        return FirebaseFirestore.getInstance(app).apply {
+            useEmulator("10.0.2.2", 8080)
+        }
+    }
+
+    @Before
+    fun setUp() {
+        dbA = emulatorFirestore("testA")
+        dbB = emulatorFirestore("testB")
+        products = FirestoreProductRepository(dbA, paths)
+    }
+
+    @Test
+    fun twoDevicesSellingAtOnceBothReduceStock() = runBlocking {
+        val repoA = FirestoreSaleRepository(dbA, paths)
+        val repoB = FirestoreSaleRepository(dbB, paths)
+        products.upsert(wire())
+        repoA.commit(saleOk("HD-A", qtyBase = 1000))
+        repoB.commit(saleOk("HD-B", qtyBase = 1000))
+        assertEquals(500L, products.get("p1")!!.stockBase)
+    }
+
+    @Test
+    fun mapperToleratesMissingAndUnknownFields() = runBlocking {
+        dbA.document("stores/test/products/old").set(mapOf("name" to "Cũ", "legacy" to true)).await()
+        assertEquals("Cũ", products.get("old")!!.name)
+    }
+
+    @Test
+    fun saleWrittenWhileOfflineIsAppliedAfterReconnect() = runBlocking {
+        val repoA = FirestoreSaleRepository(dbA, paths)
+        products.upsert(wire())
+        dbA.disableNetwork().await()
+        repoA.commit(saleOk("HD-OFF", qtyBase = 1000))
+        dbA.enableNetwork().await()
+        assertEquals(1500L, products.get("p1")!!.stockBase)
+    }
+}

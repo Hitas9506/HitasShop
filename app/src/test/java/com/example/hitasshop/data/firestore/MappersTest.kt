@@ -1,0 +1,25 @@
+package com.example.hitasshop.data.firestore
+
+import com.example.hitasshop.data.firestore.Mappers.toMap
+import com.example.hitasshop.domain.Fixtures
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class MappersTest {
+    @Test
+    fun `product mapper tolerates missing and unknown fields`() {
+        val p = Mappers.toProduct("old", mapOf("name" to "Cũ", "legacy" to true))
+        assertEquals("old", p.id)
+        assertEquals("Cũ", p.name)
+        assertEquals(0L, p.stockBase)
+        assertEquals(emptyList<Any>(), p.units)
+    }
+
+    @Test
+    fun `product roundtrip preserves fields and sets schemaVersion 1`() {
+        val orig = Fixtures.wire()
+        val map = orig.toMap()
+        assertEquals(1, map["schemaVersion"])
+        assertEquals(orig, Mappers.toProduct(orig.id, map))
+    }
+}
