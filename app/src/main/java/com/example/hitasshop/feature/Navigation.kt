@@ -16,6 +16,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.hitasshop.feature.catalog.ProductEditScreen
 import com.example.hitasshop.feature.catalog.ProductListScreen
+import com.example.hitasshop.feature.dashboard.DashboardScreen
 import com.example.hitasshop.feature.parties.CustomerEditScreen
 import com.example.hitasshop.feature.parties.PartiesScreen
 import com.example.hitasshop.feature.parties.PartyDetailScreen
@@ -33,6 +34,7 @@ fun StoreNavigation() {
         "purchase" to "Nhập",
         "catalog" to "Hàng",
         "parties" to "Nợ",
+        "dashboard" to "Báo cáo",
     )
 
     Scaffold(
@@ -84,6 +86,9 @@ fun StoreNavigation() {
                 PartiesScreen(
                     onSelectParty = { type, id -> navController.navigate("party/${type.name}/$id") },
                 )
+            }
+            composable("dashboard") {
+                DashboardScreen()
             }
             composable(
                 route = "product/{productId}",
