@@ -1,0 +1,76 @@
+package com.example.hitasshop.data.memory
+
+import com.example.hitasshop.domain.Fixtures
+import com.example.hitasshop.domain.LedgerResult
+import com.example.hitasshop.domain.PurchaseBuilder
+import com.example.hitasshop.domain.PurchaseDraft
+import com.example.hitasshop.domain.PurchaseDraftLine
+import com.example.hitasshop.domain.PurchaseOutcome
+import com.example.hitasshop.domain.SaleBuilder
+import com.example.hitasshop.domain.SaleDraft
+import com.example.hitasshop.domain.SaleDraftLine
+import com.example.hitasshop.domain.SaleOutcome
+import com.example.hitasshop.domain.model.Cost
+import com.example.hitasshop.domain.model.Customer
+import com.example.hitasshop.domain.model.PartyType
+import com.example.hitasshop.domain.model.PriceTier
+import com.example.hitasshop.domain.model.Supplier
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Test
+import java.time.Instant
+
+class InMemoryStoreTest {
+    private val now = Instant.parse("2026-12-05T03:00:00Z")
+
+    private fun seeded() = InMemoryStore().also {
+        runBlocking {
+            it.upsert(Fixtures.wire())
+            it.upsert(Customer("c1", "Anh Ba"))
+            it.upsert(Supplier("s1", "Cadivi"))
+        }
+    }
+
+    @Test
+    fun `committing a sale lowers stock and raises customer debt`() = runTest {
+        val s = seeded()
+        val ok = SaleBuilder.build(
+            SaleDraft("c1", PriceTier.RETAIL, listOf(SaleDraftLine("p1", "roll", 1000)), 30_000),
+            mapOf("p1" to s.get("p1")!!),
+            s.getCustomer("c1"),
+            "HD1",
+            now,
+        ) as SaleOutcome.Ok
+        s.commit(ok)
+        assertEquals(1500L, s.get("p1")!!.stockBase)
+        assertEquals(200_000L, s.getCustomer("c1")!!.balance)
+        assertNotNull(s.getSale("HD1"))
+    }
+
+    @Test
+    fun `committing a purchase raises stock updates cost and supplier debt`() = runTest {
+        val s = seeded()
+        val ok = PurchaseBuilder.build(
+            PurchaseDraft("s1", listOf(PurchaseDraftLine("p1", "roll", 1000, 240_000)), 0),
+            mapOf("p1" to s.get("p1")!!),
+            s.getSupplier("s1")!!,
+            "NH1",
+            now,
+        ) as PurchaseOutcome.Ok
+        s.commit(ok)
+        assertEquals(3500L, s.get("p1")!!.stockBase)
+        assertEquals(Cost("roll", 240_000), s.get("p1")!!.currentCost)
+        assertEquals(240_000L, s.getSupplier("s1")!!.balance)
+    }
+
+    @Test
+    fun `payment lowers balance and over-payment changes nothing`() = runTest {
+        val s = seeded()
+        s.upsert(Customer("c1", "Anh Ba", balance = 100_000))
+        assertEquals(LedgerResult.Ok(40_000), s.record(PartyType.CUSTOMER, "c1", 60_000, "", now))
+        assertEquals(LedgerResult.ExceedsBalance, s.record(PartyType.CUSTOMER, "c1", 50_000, "", now))
+        assertEquals(40_000L, s.getCustomer("c1")!!.balance)
+    }
+}

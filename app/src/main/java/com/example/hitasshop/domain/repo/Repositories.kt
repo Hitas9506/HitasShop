@@ -1,0 +1,61 @@
+package com.example.hitasshop.domain.repo
+
+import com.example.hitasshop.domain.LedgerResult
+import com.example.hitasshop.domain.PurchaseOutcome
+import com.example.hitasshop.domain.SaleOutcome
+import com.example.hitasshop.domain.model.Cost
+import com.example.hitasshop.domain.model.Customer
+import com.example.hitasshop.domain.model.PartyType
+import com.example.hitasshop.domain.model.Payment
+import com.example.hitasshop.domain.model.Product
+import com.example.hitasshop.domain.model.PurchaseInvoice
+import com.example.hitasshop.domain.model.SaleInvoice
+import com.example.hitasshop.domain.model.Supplier
+import kotlinx.coroutines.flow.Flow
+import java.time.Instant
+
+data class CostUpdate(val productId: String, val cost: Cost)
+
+interface ProductRepository {
+    fun observeAll(): Flow<List<Product>>
+    suspend fun get(id: String): Product?
+    suspend fun upsert(product: Product): String
+    suspend fun updateCosts(updates: List<CostUpdate>)
+    suspend fun linkSupplierCode(productId: String, supplierId: String, code: String)
+    suspend fun adjustStock(productId: String, deltaBase: Long, deltaValue: Long, note: String)
+}
+
+interface CustomerRepository {
+    fun observeCustomers(): Flow<List<Customer>>
+    suspend fun getCustomer(id: String): Customer?
+    suspend fun upsert(c: Customer): String
+}
+
+interface SupplierRepository {
+    fun observeSuppliers(): Flow<List<Supplier>>
+    suspend fun getSupplier(id: String): Supplier?
+    suspend fun upsert(s: Supplier): String
+}
+
+interface SaleRepository {
+    suspend fun commit(ok: SaleOutcome.Ok)
+    suspend fun getSale(id: String): SaleInvoice?
+    fun observeSalesBetween(from: Instant, to: Instant): Flow<List<SaleInvoice>>
+}
+
+interface PurchaseRepository {
+    suspend fun commit(ok: PurchaseOutcome.Ok)
+    fun observePurchasesBetween(from: Instant, to: Instant): Flow<List<PurchaseInvoice>>
+}
+
+interface PaymentRepository {
+    suspend fun record(
+        type: PartyType,
+        partyId: String,
+        amount: Long,
+        note: String,
+        now: Instant,
+    ): LedgerResult
+
+    fun observeFor(partyId: String): Flow<List<Payment>>
+}
