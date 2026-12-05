@@ -1,5 +1,6 @@
 package com.example.hitasshop.feature.auth
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -7,7 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -21,6 +22,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import com.example.hitasshop.ui.components.HitasAlertBanner
+import com.example.hitasshop.ui.components.HitasPrimaryButton
+import com.example.hitasshop.ui.theme.HitasColors
 
 @Composable
 fun LoginScreen(
@@ -33,17 +37,21 @@ fun LoginScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .background(HitasColors.Background)
             .padding(24.dp),
         verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
+        horizontalAlignment = Alignment.Start,
     ) {
-        Text("HitasShop", style = MaterialTheme.typography.headlineMedium)
-        Spacer(Modifier.height(24.dp))
+        Text("HitasShop", style = MaterialTheme.typography.displaySmall)
+        Spacer(Modifier.height(4.dp))
+        Text("Quản lý bán hàng điện nước", style = MaterialTheme.typography.bodyMedium, color = HitasColors.InkMuted)
+        Spacer(Modifier.height(28.dp))
         OutlinedTextField(
             value = email,
             onValueChange = { email = it },
             label = { Text("Email") },
             singleLine = true,
+            shape = RoundedCornerShape(14.dp),
             modifier = Modifier.fillMaxWidth(),
         )
         Spacer(Modifier.height(12.dp))
@@ -53,22 +61,24 @@ fun LoginScreen(
             label = { Text("Mật khẩu") },
             singleLine = true,
             visualTransformation = PasswordVisualTransformation(),
+            shape = RoundedCornerShape(14.dp),
             modifier = Modifier.fillMaxWidth(),
         )
         if (state is AuthState.Error) {
             Spacer(Modifier.height(12.dp))
-            Text(state.message, color = MaterialTheme.colorScheme.error)
+            HitasAlertBanner(text = state.message)
         }
         Spacer(Modifier.height(20.dp))
         if (state is AuthState.Loading) {
-            CircularProgressIndicator()
+            CircularProgressIndicator(
+                color = HitasColors.Accent,
+                modifier = Modifier.align(Alignment.CenterHorizontally),
+            )
         } else {
-            Button(
+            HitasPrimaryButton(
+                text = "Đăng nhập",
                 onClick = { onSignIn(email, password) },
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text("Đăng nhập")
-            }
+            )
         }
     }
 }

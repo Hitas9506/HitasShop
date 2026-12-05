@@ -124,6 +124,19 @@ class SaleViewModel @Inject constructor(
         recompute()
     }
 
+    fun stepLineQty(index: Int, deltaUnits: Long) {
+        val entry = entries.getOrNull(index) ?: return
+        val unit = productMap[entry.productId]?.units?.find { it.id == entry.unitId } ?: return
+        val next = entry.qtyBase + deltaUnits * unit.factor
+        if (next <= 0L) {
+            entries.removeAt(index)
+        } else {
+            entries[index] = entry.copy(qtyBase = next)
+        }
+        _state.update { it.copy(error = null) }
+        recompute()
+    }
+
     fun overridePrice(index: Int, price: Long?) {
         val entry = entries.getOrNull(index) ?: return
         entries[index] = entry.copy(overrideUnitPrice = price)

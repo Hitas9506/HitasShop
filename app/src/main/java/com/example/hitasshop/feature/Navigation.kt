@@ -1,12 +1,16 @@
 package com.example.hitasshop.feature
 
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.Scaffold
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -26,47 +30,34 @@ import com.example.hitasshop.feature.parties.PartyDetailScreen
 import com.example.hitasshop.feature.parties.SupplierEditScreen
 import com.example.hitasshop.feature.purchase.PurchaseScreen
 import com.example.hitasshop.feature.sale.SaleScreen
+import com.example.hitasshop.ui.components.FloatingPillNavBar
+import com.example.hitasshop.ui.components.HitasBottomTabs
+import com.example.hitasshop.ui.theme.HitasColors
 
 @Composable
-fun StoreNavigation() {
+fun StoreNavigation(onSignOut: () -> Unit = {}) {
     val navController = rememberNavController()
     val backStack by navController.currentBackStackEntryAsState()
     val route = backStack?.destination?.route
-    val topTabs = listOf(
-        "sale" to "Bán",
-        "purchase" to "Nhập",
-        "catalog" to "Hàng",
-        "parties" to "Nợ",
-        "dashboard" to "Báo cáo",
-    )
+    val topRoutes = remember { HitasBottomTabs.map { it.route }.toSet() }
+    var showAssistantDialog by remember { mutableStateOf(false) }
 
-    Scaffold(
-        bottomBar = {
-            if (route in topTabs.map { it.first }) {
-                NavigationBar {
-                    topTabs.forEach { (r, label) ->
-                        NavigationBarItem(
-                            selected = route == r,
-                            onClick = {
-                                navController.navigate(r) {
-                                    popUpTo("sale") { saveState = true }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                            },
-                            icon = { Text(label.take(1)) },
-                            label = { Text(label) },
-                        )
-                    }
-                }
-            }
-        },
-    ) { padding ->
+    Box(modifier = Modifier.fillMaxSize()) {
         NavHost(
             navController = navController,
-            startDestination = "sale",
-            modifier = Modifier.padding(padding),
+            startDestination = "dashboard",
+            modifier = Modifier.fillMaxSize(),
         ) {
+            composable("dashboard") {
+                DashboardScreen(
+                    onImportExcel = { navController.navigate("import/prices") },
+                    onOpenPurchase = { navController.navigate("purchase") },
+                    onOpenParties = { navController.navigate("parties") },
+                    onOpenInvoice = { number -> navController.navigate("invoice/$number") },
+                    onOpenCatalog = { navController.navigate("catalog") },
+                    onSignOut = onSignOut,
+                )
+            }
             composable("sale") {
                 SaleScreen(
                     onAddCustomer = { navController.navigate("customer/new") },
@@ -76,7 +67,8 @@ fun StoreNavigation() {
             composable("purchase") {
                 PurchaseScreen(
                     onAddSupplier = { navController.navigate("supplier/new") },
-                    onSaved = { },
+                    onSaved = { navController.popBackStack() },
+                    onBack = { navController.popBackStack() },
                 )
             }
             composable("catalog") {
@@ -89,15 +81,6 @@ fun StoreNavigation() {
                 PartiesScreen(
                     onSelectParty = { type, id -> navController.navigate("party/${type.name}/$id") },
                 )
-            }
-            composable("dashboard") {
-                DashboardScreen(onImportExcel = { navController.navigate("import/prices") })
-            }
-            composable("import/prices") {
-                PriceImportScreen(onOpenStockImport = { navController.navigate("import/stock") })
-            }
-            composable("import/stock") {
-                StockImportScreen(onBack = { navController.popBackStack() })
             }
             composable(
                 route = "product/{productId}",
@@ -135,6 +118,44 @@ fun StoreNavigation() {
             ) {
                 InvoiceScreen(onBack = { navController.popBackStack() })
             }
+            composable("import/prices") {
+                PriceImportScreen(
+                    onOpenStockImport = { navController.navigate("import/stock") },
+                    onBack = { navController.popBackStack() },
+                )
+            }
+            composable("import/stock") {
+                StockImportScreen(onBack = { navController.popBackStack() })
+            }
         }
+
+        if (route in topRoutes) {
+            FloatingPillNavBar(
+                currentRoute = route,
+                onSelectRoute = { target ->
+                    navController.navigate(target) {
+                        popUpTo("dashboard") { saveState = true }
+                        launchSingleTop = true
+                        restoreState = true
+                    }
+                },
+                onAssistantClick = { showAssistantDialog = true },
+                modifier = Modifier.align(Alignment.BottomCenter),
+            )
+        }
+    }
+
+    if (showAssistantDialog) {
+        AlertDialog(
+            onDismissRequest = { showAssistantDialog = false },
+            containerColor = HitasColors.Background,
+            title = { Text("Trợ lý AI HitasShop") },
+            text = { Text("Chatbot gợi ý hàng thay thế và hỏi đáp dữ liệu sẽ ra mắt ở Giai đoạn 2.") },
+            confirmButton = {
+                TextButton(onClick = { showAssistantDialog = false }) {
+                    Text("Đóng", color = HitasColors.Accent)
+                }
+            },
+        )
     }
 }

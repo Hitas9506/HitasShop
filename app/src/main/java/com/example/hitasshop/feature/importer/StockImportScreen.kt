@@ -2,32 +2,40 @@ package com.example.hitasshop.feature.importer
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.hitasshop.domain.VndFormat
+import com.example.hitasshop.ui.components.HitasAlertBanner
+import com.example.hitasshop.ui.components.HitasCard
+import com.example.hitasshop.ui.components.HitasPrimaryButton
+import com.example.hitasshop.ui.theme.HitasColors
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StockImportScreen(
     onBack: () -> Unit,
@@ -43,49 +51,64 @@ fun StockImportScreen(
         }
     }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Nạp tồn kho ban đầu") },
-                navigationIcon = { TextButton(onClick = onBack) { Text("Quay lại") } },
-            )
-        },
-    ) { padding ->
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(HitasColors.Background)
+            .statusBarsPadding(),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconButton(onClick = onBack) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Quay lại")
+            }
+            Text("Nạp tồn kho ban đầu", style = MaterialTheme.typography.headlineMedium)
+        }
+
         Column(
             modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
+                .weight(1f)
                 .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Button(
+            OutlinedButton(
                 onClick = { launcher.launch(arrayOf("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")) },
                 modifier = Modifier.fillMaxWidth(),
             ) { Text("Chọn file .xlsx") }
 
-            LazyColumn(modifier = Modifier.weight(1f)) {
+            LazyColumn(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 item { Text("Tạo mới (${state.plan.newProducts.size})", style = MaterialTheme.typography.titleMedium) }
                 items(state.plan.newProducts) { n ->
-                    Text("+ ${n.product.name}: ${n.row.qtyBase} ${n.row.unitName} (${VndFormat.format(n.product.stockValue)}đ)")
+                    HitasCard {
+                        Text("+ ${n.product.name}: ${n.row.qtyBase} ${n.row.unitName} (${VndFormat.format(n.product.stockValue)} đ)")
+                    }
                 }
                 item { Text("Cộng tồn (${state.plan.adjustments.size})", style = MaterialTheme.typography.titleMedium) }
                 items(state.plan.adjustments) { a ->
-                    Text("• ${a.row.name}: +${a.deltaBase} (${VndFormat.format(a.deltaValue)}đ)")
+                    HitasCard {
+                        Text("• ${a.row.name}: +${a.deltaBase} (${VndFormat.format(a.deltaValue)} đ)")
+                    }
                 }
                 if (state.plan.skipped.isNotEmpty()) {
-                    item { Text("Dòng lỗi (${state.plan.skipped.size})", color = MaterialTheme.colorScheme.error) }
-                    items(state.plan.skipped) { s -> Text("Dòng ${s.rowNumber}: ${s.reason}") }
+                    item { HitasAlertBanner(text = "${state.plan.skipped.size} dòng lỗi bị bỏ qua") }
                 }
             }
 
             if (state.applied) {
-                Text("Đã nạp tồn kho xong", color = MaterialTheme.colorScheme.primary)
+                Text("Đã nạp tồn kho xong", color = HitasColors.Positive, fontWeight = FontWeight.SemiBold)
             }
-            Button(
-                onClick = { scope.launch { viewModel.apply() } },
+            HitasPrimaryButton(
+                text = "Áp dụng",
                 enabled = state.plan.newProducts.isNotEmpty() || state.plan.adjustments.isNotEmpty(),
-                modifier = Modifier.fillMaxWidth(),
-            ) { Text("Áp dụng") }
+                onClick = { scope.launch { viewModel.apply() } },
+            )
         }
     }
 }
