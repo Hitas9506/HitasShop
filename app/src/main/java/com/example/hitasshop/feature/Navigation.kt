@@ -17,6 +17,8 @@ import androidx.navigation.navArgument
 import com.example.hitasshop.feature.catalog.ProductEditScreen
 import com.example.hitasshop.feature.catalog.ProductListScreen
 import com.example.hitasshop.feature.dashboard.DashboardScreen
+import com.example.hitasshop.feature.importer.PriceImportScreen
+import com.example.hitasshop.feature.importer.StockImportScreen
 import com.example.hitasshop.feature.invoice.InvoiceScreen
 import com.example.hitasshop.feature.parties.CustomerEditScreen
 import com.example.hitasshop.feature.parties.PartiesScreen
@@ -89,7 +91,13 @@ fun StoreNavigation() {
                 )
             }
             composable("dashboard") {
-                DashboardScreen()
+                DashboardScreen(onImportExcel = { navController.navigate("import/prices") })
+            }
+            composable("import/prices") {
+                PriceImportScreen(onOpenStockImport = { navController.navigate("import/stock") })
+            }
+            composable("import/stock") {
+                StockImportScreen(onBack = { navController.popBackStack() })
             }
             composable(
                 route = "product/{productId}",

@@ -12,6 +12,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -26,6 +27,7 @@ import com.example.hitasshop.domain.VndFormat
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DashboardScreen(
+    onImportExcel: () -> Unit = {},
     viewModel: DashboardViewModel = hiltViewModel(),
 ) {
     val today by viewModel.today.collectAsState()
@@ -33,7 +35,12 @@ fun DashboardScreen(
     val review by viewModel.needsReview.collectAsState()
 
     Scaffold(
-        topBar = { TopAppBar(title = { Text("Tổng quan") }) },
+        topBar = {
+            TopAppBar(
+                title = { Text("Tổng quan") },
+                actions = { TextButton(onClick = onImportExcel) { Text("Nạp Excel") } },
+            )
+        },
     ) { padding ->
         LazyColumn(
             modifier = Modifier
