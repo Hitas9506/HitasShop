@@ -4,12 +4,24 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ExitToApp
+import androidx.compose.material.icons.filled.List
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -69,20 +81,9 @@ fun DashboardScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Top,
-            ) {
-                Column {
-                    Text(viewModel.dateLabel, style = MaterialTheme.typography.bodySmall)
-                    Text("Tổng quan", style = MaterialTheme.typography.headlineMedium)
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    QuickActionPill("Nhập hàng", onOpenPurchase)
-                    QuickActionPill("Excel", onImportExcel)
-                    QuickActionPill("Thoát", onSignOut)
-                }
+            Column {
+                Text(viewModel.dateLabel, style = MaterialTheme.typography.bodySmall)
+                Text("Tổng quan", style = MaterialTheme.typography.headlineMedium)
             }
         }
 
@@ -117,6 +118,20 @@ fun DashboardScreen(
                         text = "${today.invoiceCount} hóa đơn",
                         style = MaterialTheme.typography.bodySmall,
                     )
+                }
+            }
+        }
+
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Truy cập nhanh", style = MaterialTheme.typography.titleMedium)
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    QuickActionCard("Nhập hàng", "Mua từ NCC", Icons.Default.ShoppingCart, HitasColors.PositiveTint, onOpenPurchase, Modifier.weight(1f))
+                    QuickActionCard("Excel", "Import giá", Icons.Default.List, HitasColors.InfoTint, onImportExcel, Modifier.weight(1f))
+                }
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    QuickActionCard("Công nợ", "Theo dõi", Icons.Default.Person, HitasColors.WarningTint, onOpenParties, Modifier.weight(1f))
+                    QuickActionCard("Thoát", "Đăng xuất", Icons.Default.ExitToApp, HitasColors.AccentTint, onSignOut, Modifier.weight(1f))
                 }
             }
         }
@@ -255,3 +270,23 @@ private fun QuickActionPill(label: String, onClick: () -> Unit) {
         )
     }
 }
+
+
+
+
+
+@Composable
+private fun QuickActionCard(label: String, sublabel: String, icon: androidx.compose.ui.graphics.vector.ImageVector, tint: androidx.compose.ui.graphics.Color, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Surface(onClick = onClick, modifier = modifier.height(108.dp), shape = RoundedCornerShape(18.dp), color = HitasColors.Surface, border = BorderStroke(1.dp, HitasColors.Border)) {
+        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.SpaceBetween) {
+            Box(Modifier.size(36.dp).background(tint, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
+                androidx.compose.material3.Icon(icon, contentDescription = label, tint = HitasColors.Ink, modifier = Modifier.size(21.dp))
+            }
+            Column {
+                Text(label, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold))
+                Text(sublabel, style = MaterialTheme.typography.bodySmall, color = HitasColors.InkMuted)
+            }
+        }
+    }
+}
+

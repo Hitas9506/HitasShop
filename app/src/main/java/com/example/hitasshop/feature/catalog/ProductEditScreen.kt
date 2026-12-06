@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -85,46 +86,50 @@ fun ProductEditScreen(
             modifier = Modifier
                 .weight(1f)
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp),
+                .padding(16.dp)
+                .navigationBarsPadding(),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            Text("Thông tin hàng hóa", style = MaterialTheme.typography.titleMedium)
             OutlinedTextField(
                 value = state.name,
                 onValueChange = viewModel::setName,
                 label = { Text("Tên hàng") },
-                shape = RoundedCornerShape(14.dp),
+                supportingText = { Text("Tên hiển thị khi bán và nhập kho") },
+                shape = RoundedCornerShape(16.dp),
                 modifier = Modifier.fillMaxWidth(),
             )
             OutlinedTextField(
                 value = state.category,
                 onValueChange = viewModel::setCategory,
                 label = { Text("Nhóm hàng") },
-                shape = RoundedCornerShape(14.dp),
+                supportingText = { Text("Ví dụ: điện, nước, phụ kiện") },
+                shape = RoundedCornerShape(16.dp),
                 modifier = Modifier.fillMaxWidth(),
             )
 
             HitasCard {
-                Text("Đơn vị quy đổi", style = MaterialTheme.typography.titleMedium)
+                Text("Đơn vị quy đổi", style = MaterialTheme.typography.titleMedium.copy(color = HitasColors.Accent))
+                Text("Thiết lập cách bán theo cái, hộp, cuộn...", style = MaterialTheme.typography.bodySmall, color = HitasColors.InkMuted)
                 Spacer(Modifier.height(8.dp))
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    OutlinedTextField(
-                        value = unitName,
-                        onValueChange = { unitName = it },
-                        label = { Text("Tên ĐV") },
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.weight(1f),
-                    )
-                    OutlinedTextField(
-                        value = unitFactor,
-                        onValueChange = { unitFactor = it },
-                        label = { Text("Hệ số") },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.weight(1f),
-                    )
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(
+                            value = unitName,
+                            onValueChange = { unitName = it },
+                            label = { Text("Tên đơn vị") },
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.weight(1.4f),
+                        )
+                        OutlinedTextField(
+                            value = unitFactor,
+                            onValueChange = { unitFactor = it },
+                            label = { Text("Hệ số") },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.weight(0.8f),
+                        )
+                    }
                     OutlinedButton(onClick = {
                         val f = unitFactor.trim().toLongOrNull() ?: 0L
                         if (unitName.isNotBlank() && f >= 1L) {
@@ -132,7 +137,7 @@ fun ProductEditScreen(
                             unitName = ""
                             unitFactor = "1"
                         }
-                    }) { Text("Thêm") }
+                    }, modifier = Modifier.fillMaxWidth()) { Text("Thêm đơn vị") }
                 }
                 Spacer(Modifier.height(8.dp))
                 state.units.forEach { u ->
@@ -191,17 +196,14 @@ fun ProductEditScreen(
                             label = { Text("Lời (bp, 2500=25%)") },
                         )
                     }
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedTextField(
                             value = priceValue,
                             onValueChange = { priceValue = it },
                             label = { Text("Giá trị") },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.fillMaxWidth(),
                         )
                         OutlinedButton(onClick = {
                             val v = priceValue.trim().toLongOrNull() ?: 0L
@@ -209,7 +211,7 @@ fun ProductEditScreen(
                                 viewModel.setPrice(activeUnit.id, selectedTier, selectedKind, v)
                                 priceValue = ""
                             }
-                        }) { Text("Đặt giá") }
+                        }, modifier = Modifier.fillMaxWidth()) { Text("Đặt giá") }
                     }
                     Spacer(Modifier.height(6.dp))
                     state.prices.forEach { r ->

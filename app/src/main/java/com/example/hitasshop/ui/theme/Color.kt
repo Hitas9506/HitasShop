@@ -12,6 +12,11 @@ object HitasColors {
     val InkMuted = Color(0xFF6B6B6B)
     val IconInactive = Color(0xFF9E9E9E)
     val Border = Color(0xFFDCDCDC)
+    val Glass = Color(0xFFFFFFFF).copy(alpha = 0.72f)
+    val GlassStrong = Color(0xFFFFFFFF).copy(alpha = 0.88f)
+    val GlassBorder = Color(0xFFFFFFFF).copy(alpha = 0.90f)
+    val Shadow = Color(0x282050).copy(alpha = 0.14f)
+    val ShadowStrong = Color(0x282050).copy(alpha = 0.30f)
 
     // Accent (Red brand)
     val Accent = Color(0xFFC0272D)

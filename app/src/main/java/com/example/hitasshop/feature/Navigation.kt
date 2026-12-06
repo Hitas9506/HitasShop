@@ -3,6 +3,10 @@ package com.example.hitasshop.feature
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -12,6 +16,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.unit.dp
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -129,6 +135,15 @@ fun StoreNavigation(onSignOut: () -> Unit = {}) {
             }
         }
 
+        FloatingActionButton(
+            onClick = { showAssistantDialog = true },
+            containerColor = HitasColors.Ink,
+            contentColor = HitasColors.OnAccent,
+            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 18.dp, bottom = if (route == "sale") 220.dp else 156.dp),
+        ) {
+            Icon(Icons.Default.Person, contentDescription = "Mở chatbot")
+        }
+
         if (route in topRoutes) {
             FloatingPillNavBar(
                 currentRoute = route,
@@ -140,6 +155,7 @@ fun StoreNavigation(onSignOut: () -> Unit = {}) {
                     }
                 },
                 onAssistantClick = { showAssistantDialog = true },
+                onCameraClick = { showAssistantDialog = true },
                 modifier = Modifier.align(Alignment.BottomCenter),
             )
         }
@@ -159,3 +175,4 @@ fun StoreNavigation(onSignOut: () -> Unit = {}) {
         )
     }
 }
+

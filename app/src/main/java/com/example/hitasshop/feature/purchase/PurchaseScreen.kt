@@ -157,7 +157,7 @@ fun PurchaseScreen(
             OutlinedTextField(
                 value = state.paidText,
                 onValueChange = viewModel::setPaid,
-                label = { Text("Đã trả NCC (đ)") },
+                label = { Text("Số tiền đã trả nhà cung cấp (VNĐ)") },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth(),
@@ -318,3 +318,6 @@ fun PurchaseScreen(
         }
     }
 }
+
+
+

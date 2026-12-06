@@ -120,7 +120,7 @@ fun SaleScreen(
                             Spacer(Modifier.height(2.dp))
                             Text(
                                 text = selectedCustomer?.let { "${it.name} · ${tierShort(it.defaultTier)}" }
-                                    ?: "Khách vãng lai",
+                                    ?: "Chạm để chọn khách hàng",
                                 style = MaterialTheme.typography.titleMedium,
                             )
                         }
@@ -290,7 +290,7 @@ fun SaleScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
+                    .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 160.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 HorizontalDivider(color = HitasColors.Border, thickness = 1.dp)
@@ -606,3 +606,4 @@ private fun formatQtyRaw(qtyBase: Long, factor: Long): String =
 
 private fun formatLineQty(qtyBase: Long, factor: Long, unitName: String): String =
     "${formatQtyRaw(qtyBase, factor)} $unitName"
+
