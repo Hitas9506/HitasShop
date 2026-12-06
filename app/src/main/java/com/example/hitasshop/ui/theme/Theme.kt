@@ -7,20 +7,20 @@ import androidx.compose.ui.graphics.Color
 
 private val HitasLightColors = lightColorScheme(
     primary = HitasColors.Accent,
-    onPrimary = Color.White,
+    onPrimary = HitasColors.OnAccent,
     secondary = HitasColors.Ink,
-    onSecondary = Color.White,
+    onSecondary = HitasColors.OnAccent,
     background = HitasColors.Background,
     onBackground = HitasColors.Ink,
-    surface = HitasColors.Background,
+    surface = HitasColors.Surface,
     onSurface = HitasColors.Ink,
-    surfaceVariant = HitasColors.SurfaceMuted,
+    surfaceVariant = HitasColors.SurfaceSubtle,
     onSurfaceVariant = HitasColors.InkMuted,
     outline = HitasColors.Border,
     error = HitasColors.Accent,
-    onError = Color.White,
+    onError = HitasColors.OnAccent,
     errorContainer = HitasColors.AccentTint,
-    onErrorContainer = HitasColors.Accent,
+    onErrorContainer = HitasColors.OnAccentTint,
 )
 
 @Composable

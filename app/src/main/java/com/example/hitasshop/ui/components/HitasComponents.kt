@@ -1,7 +1,7 @@
 package com.example.hitasshop.ui.components
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -21,17 +21,22 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,9 +51,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.hitasshop.R
 import com.example.hitasshop.ui.theme.HitasColors
 
 @Composable
@@ -59,7 +66,7 @@ fun HitasCard(
     contentPadding: PaddingValues = PaddingValues(16.dp),
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val bg = if (isWarning) HitasColors.AccentTint else HitasColors.Background
+    val bg = if (isWarning) HitasColors.AccentTint else HitasColors.Surface
     val border = if (isWarning) HitasColors.Accent else HitasColors.Border
     val shape = RoundedCornerShape(14.dp)
     Surface(
@@ -120,7 +127,7 @@ fun HitasDashedButton(
             .clickable(onClick = onClick)
             .drawBehind {
                 drawRoundRect(
-                    color = HitasColors.BorderDashed,
+                    color = HitasColors.Border,
                     cornerRadius = CornerRadius(14.dp.toPx(), 14.dp.toPx()),
                     style = Stroke(
                         width = 1.2.dp.toPx(),
@@ -150,11 +157,11 @@ fun HitasPrimaryButton(
         enabled = enabled,
         modifier = modifier
             .fillMaxWidth()
-            .height(56.dp),
+            .height(52.dp),
         shape = RoundedCornerShape(14.dp),
         colors = ButtonDefaults.buttonColors(
             containerColor = HitasColors.Accent,
-            contentColor = Color.White,
+            contentColor = HitasColors.OnAccent,
             disabledContainerColor = HitasColors.SurfaceSubtle,
             disabledContentColor = HitasColors.InkMuted,
         ),
@@ -164,7 +171,7 @@ fun HitasPrimaryButton(
             style = MaterialTheme.typography.labelLarge.copy(
                 fontSize = 15.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = if (enabled) Color.White else HitasColors.InkMuted,
+                color = if (enabled) HitasColors.OnAccent else HitasColors.InkMuted,
             ),
         )
     }
@@ -208,7 +215,7 @@ fun FloatingPillNavBar(
                     spotColor = HitasColors.Ink.copy(alpha = 0.14f),
                 ),
             shape = CircleShape,
-            color = HitasColors.Background,
+            color = HitasColors.Surface,
             border = BorderStroke(0.5.dp, HitasColors.Border),
         ) {
             Row(
@@ -240,10 +247,15 @@ fun FloatingPillNavBar(
             }
         }
 
-        // Center elevated chatbot FAB with subtle red glow (design.md rule)
         Box(
             modifier = Modifier
                 .size(72.dp)
+                .shadow(
+                    elevation = 8.dp,
+                    shape = CircleShape,
+                    ambientColor = HitasColors.Accent.copy(alpha = 0.3f),
+                    spotColor = HitasColors.Accent.copy(alpha = 0.1f),
+                )
                 .drawBehind {
                     drawCircle(
                         brush = Brush.radialGradient(
@@ -252,7 +264,7 @@ fun FloatingPillNavBar(
                                 Color.Transparent,
                             ),
                         ),
-                        radius = size.minDimension / 2f,
+                        radius = 36.dp.toPx(),
                     )
                 },
             contentAlignment = Alignment.Center,
@@ -265,7 +277,12 @@ fun FloatingPillNavBar(
                     .clickable(onClick = onAssistantClick),
                 contentAlignment = Alignment.Center,
             ) {
-                BotIcon(modifier = Modifier.size(26.dp))
+                Icon(
+                    imageVector = Icons.Default.Search,
+                    contentDescription = "Quét mã",
+                    tint = HitasColors.OnAccent,
+                    modifier = Modifier.size(26.dp),
+                )
             }
         }
     }
@@ -306,28 +323,237 @@ private fun NavTabItem(
 }
 
 @Composable
-private fun BotIcon(modifier: Modifier = Modifier) {
-    Canvas(modifier = modifier) {
-        val stroke = 2.dp.toPx()
-        val w = size.width
-        val h = size.height
-        // Antenna
-        drawLine(
-            color = Color.White,
-            start = Offset(w / 2f, h * 0.1f),
-            end = Offset(w / 2f, h * 0.25f),
-            strokeWidth = stroke,
+fun AppHeader(
+    title: String,
+    modifier: Modifier = Modifier,
+    actionIcon: ImageVector? = Icons.Default.Add,
+    onActionClick: (() -> Unit)? = null,
+) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        color = HitasColors.Surface,
+        border = BorderStroke(0.5.dp, HitasColors.Border),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 12.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .border(0.5.dp, HitasColors.Border, RoundedCornerShape(8.dp))
+                        .background(HitasColors.Surface),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Image(
+                        painter = painterResource(id = R.drawable.ic_hitas_logo),
+                        contentDescription = "HitasShop Logo",
+                        modifier = Modifier.size(34.dp),
+                    )
+                }
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.headlineLarge,
+                )
+            }
+            actionIcon?.let { icon ->
+                if (onActionClick != null) {
+                    Box(
+                        modifier = Modifier
+                            .size(44.dp)
+                            .clip(RoundedCornerShape(9999.dp))
+                            .background(HitasColors.Ink)
+                            .clickable(onClick = onActionClick),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = icon,
+                            contentDescription = "Thêm",
+                            tint = HitasColors.OnAccent,
+                            modifier = Modifier.size(22.dp),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun FilterChip(
+    text: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = if (selected) {
+        Pair(HitasColors.Ink, HitasColors.OnAccent)
+    } else {
+        Pair(HitasColors.Surface, HitasColors.Ink)
+    }
+    Surface(
+        onClick = onClick,
+        modifier = modifier,
+        shape = RoundedCornerShape(9999.dp),
+        color = colors.first,
+        border = if (!selected) BorderStroke(1.dp, HitasColors.Border) else null,
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodySmall.copy(
+                fontWeight = FontWeight.SemiBold,
+                color = colors.second,
+            ),
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
         )
-        // Head rounded rect
-        drawRoundRect(
-            color = Color.White,
-            topLeft = Offset(w * 0.16f, h * 0.25f),
-            size = Size(w * 0.68f, h * 0.56f),
-            cornerRadius = CornerRadius(6.dp.toPx(), 6.dp.toPx()),
-            style = Stroke(width = stroke),
+    }
+}
+
+@Composable
+fun SearchField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String = "Tìm tên hàng, mã...",
+    modifier: Modifier = Modifier,
+) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        placeholder = { Text(text = placeholder, color = HitasColors.InkMuted) },
+        leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = HitasColors.InkMuted) },
+        singleLine = true,
+        shape = RoundedCornerShape(9999.dp),
+        colors = OutlinedTextFieldDefaults.colors(
+            unfocusedBorderColor = HitasColors.Border,
+            focusedBorderColor = HitasColors.Ink,
+            focusedLabelColor = HitasColors.Ink,
+            unfocusedLabelColor = HitasColors.InkMuted,
+        ),
+        modifier = modifier.fillMaxWidth(),
+    )
+}
+
+enum class StockStatus { InStock, LowStock, OutOfStock }
+
+@Composable
+fun StockBadge(
+    quantity: Long,
+    unitName: String,
+    status: StockStatus,
+    modifier: Modifier = Modifier,
+) {
+    val (bg, textColor, text) = when (status) {
+        StockStatus.InStock -> Triple(HitasColors.PositiveTint, HitasColors.OnPositiveTint, "Còn $quantity $unitName")
+        StockStatus.LowStock -> Triple(HitasColors.WarningTint, HitasColors.OnWarningTint, "Sắp hết · Còn $quantity $unitName")
+        StockStatus.OutOfStock -> Triple(HitasColors.AccentTint, HitasColors.OnAccentTint, "Hết hàng")
+    }
+    val icon = when (status) {
+        StockStatus.LowStock -> Icons.Default.Warning
+        StockStatus.OutOfStock -> Icons.Default.Close
+        else -> null
+    }
+    Surface(
+        modifier = modifier
+            .padding(horizontal = 8.dp, vertical = 4.dp)
+            .height(24.dp),
+        shape = RoundedCornerShape(9999.dp),
+        color = bg,
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            icon?.let {
+                Icon(
+                    imageVector = it,
+                    contentDescription = "Cảnh báo",
+                    tint = textColor,
+                    modifier = Modifier.size(12.dp),
+                )
+            }
+            Text(
+                text = text,
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontWeight = FontWeight.Medium,
+                    color = textColor,
+                ),
+            )
+        }
+    }
+}
+
+@Composable
+fun PrimaryButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier
+            .fillMaxWidth()
+            .height(52.dp),
+        shape = RoundedCornerShape(9999.dp),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = if (enabled) HitasColors.Ink else HitasColors.SurfaceSubtle,
+            contentColor = if (enabled) HitasColors.OnAccent else HitasColors.InkMuted,
+        ),
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelLarge.copy(
+                fontSize = 15.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = if (enabled) HitasColors.OnAccent else HitasColors.InkMuted,
+            ),
         )
-        // Eyes
-        drawCircle(Color.White, radius = 1.8.dp.toPx(), center = Offset(w * 0.38f, h * 0.50f))
-        drawCircle(Color.White, radius = 1.8.dp.toPx(), center = Offset(w * 0.62f, h * 0.50f))
+    }
+}
+
+@Composable
+fun OutlinedPillButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    selected: Boolean = false,
+) {
+    val colors = if (selected) {
+        ButtonDefaults.buttonColors(
+            containerColor = HitasColors.Ink,
+            contentColor = HitasColors.OnAccent,
+        )
+    } else {
+        ButtonDefaults.buttonColors(
+            containerColor = HitasColors.Surface,
+            contentColor = HitasColors.Ink,
+        )
+    }
+    Button(
+        onClick = onClick,
+        modifier = modifier
+            .fillMaxWidth()
+            .height(48.dp),
+        shape = RoundedCornerShape(9999.dp),
+        colors = colors,
+        border = if (!selected) BorderStroke(1.dp, HitasColors.Border) else null,
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelLarge.copy(
+                fontWeight = FontWeight.SemiBold,
+                color = if (selected) HitasColors.OnAccent else HitasColors.Ink,
+            ),
+        )
     }
 }
