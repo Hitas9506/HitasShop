@@ -2,6 +2,7 @@ package com.example.hitasshop.domain.import
 
 import com.example.hitasshop.domain.LineMath
 import com.example.hitasshop.domain.Quantities
+import com.example.hitasshop.domain.assistant.NameNormalizer
 import com.example.hitasshop.domain.model.Cost
 import com.example.hitasshop.domain.model.Product
 import com.example.hitasshop.domain.model.UnitDef
@@ -42,7 +43,7 @@ data class StockPlan(
 
 object StockImportPlanner {
     fun plan(rows: List<List<String>>, c: StockColumns, products: List<Product>): StockPlan {
-        val byName = products.associateBy { PriceImportPlanner.normalizeName(it.name) }
+        val byName = products.associateBy { NameNormalizer.normalize(it.name) }
         val adjustments = mutableListOf<StockAdjustment>()
         val newProducts = mutableListOf<NewProductFromRow>()
         val skipped = mutableListOf<SkippedRow>()
@@ -65,7 +66,7 @@ object StockImportPlanner {
                 continue
             }
 
-            val existing = byName[PriceImportPlanner.normalizeName(name)]
+            val existing = byName[NameNormalizer.normalize(name)]
             if (existing != null) {
                 val unit = existing.units.find { it.name.equals(rawUnit, ignoreCase = true) }
                 if (unit == null) {

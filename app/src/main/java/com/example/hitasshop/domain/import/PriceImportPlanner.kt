@@ -1,6 +1,7 @@
 package com.example.hitasshop.domain.import
 
 import com.example.hitasshop.domain.PriceResolver
+import com.example.hitasshop.domain.assistant.NameNormalizer
 import com.example.hitasshop.domain.model.Cost
 import com.example.hitasshop.domain.model.PriceKind
 import com.example.hitasshop.domain.model.PriceTier
@@ -31,9 +32,7 @@ data class ImportPlan(
 )
 
 object PriceImportPlanner {
-    private val multiSpace = Regex("\\s+")
-
-    fun normalizeName(s: String): String = s.trim().lowercase().replace(multiSpace, " ")
+    fun normalizeName(s: String): String = NameNormalizer.normalize(s)
 
     fun plan(rows: List<ImportRow>, supplier: Supplier, products: List<Product>): ImportPlan {
         val byCode = products.mapNotNull { p -> p.supplierCodes[supplier.id]?.let { it to p } }.toMap()
