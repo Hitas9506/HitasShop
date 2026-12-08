@@ -16,6 +16,10 @@ import java.time.Instant
 
 data class CostUpdate(val productId: String, val cost: Cost)
 
+data class SupplierCodeLink(val productId: String, val supplierId: String, val code: String)
+
+data class StockAdjustmentWrite(val productId: String, val deltaBase: Long, val deltaValue: Long, val note: String)
+
 interface ProductRepository {
     fun observeAll(): Flow<List<Product>>
     suspend fun get(id: String): Product?
@@ -23,6 +27,8 @@ interface ProductRepository {
     suspend fun updateCosts(updates: List<CostUpdate>)
     suspend fun linkSupplierCode(productId: String, supplierId: String, code: String)
     suspend fun adjustStock(productId: String, deltaBase: Long, deltaValue: Long, note: String)
+    suspend fun applyPriceImport(updates: List<CostUpdate>, links: List<SupplierCodeLink>)
+    suspend fun applyStockImport(newProducts: List<Product>, adjustments: List<StockAdjustmentWrite>)
 }
 
 interface CustomerRepository {

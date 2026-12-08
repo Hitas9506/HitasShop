@@ -98,6 +98,15 @@ class ChatAgentTest {
         assertEquals("ok", a.text)
     }
 
+
+    @Test
+    fun `transient gateway failure retries then returns reply`() = runTest {
+        val gw = FakeGateway(Result.failure(IOException("offline")), Result.success(ModelReply.Text("ok")))
+        val answer = agent(gw).ask("chào", null, emptyList())
+        assertEquals("ok", answer.text)
+        assertEquals(2, gw.calls)
+    }
+
     @Test
     fun `gateway failure falls back to rule based alternatives`() = runTest {
         val a = agent(FakeGateway(Result.failure(IOException("offline"))))

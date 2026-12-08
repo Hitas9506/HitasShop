@@ -50,6 +50,32 @@ class InMemoryStoreTest {
     }
 
     @Test
+    fun `repeating the same sale commit is idempotent`() = runTest {
+        val s = seeded()
+        val ok = SaleBuilder.build(
+            SaleDraft("c1", PriceTier.RETAIL, listOf(SaleDraftLine("p1", "roll", 1000)), 30_000),
+            mapOf("p1" to s.get("p1")!!), s.getCustomer("c1"), "HD-IDEMP", now,
+        ) as SaleOutcome.Ok
+        s.commit(ok)
+        s.commit(ok)
+        assertEquals(1500L, s.get("p1")!!.stockBase)
+        assertEquals(200_000L, s.getCustomer("c1")!!.balance)
+    }
+
+    @Test
+    fun `repeating the same purchase commit is idempotent`() = runTest {
+        val s = seeded()
+        val ok = PurchaseBuilder.build(
+            PurchaseDraft("s1", listOf(PurchaseDraftLine("p1", "roll", 1000, 240_000)), 0),
+            mapOf("p1" to s.get("p1")!!), s.getSupplier("s1")!!, "NH-IDEMP", now,
+        ) as PurchaseOutcome.Ok
+        s.commit(ok)
+        s.commit(ok)
+        assertEquals(3500L, s.get("p1")!!.stockBase)
+        assertEquals(240_000L, s.getSupplier("s1")!!.balance)
+    }
+
+    @Test
     fun `committing a purchase raises stock updates cost and supplier debt`() = runTest {
         val s = seeded()
         val ok = PurchaseBuilder.build(

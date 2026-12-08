@@ -175,6 +175,7 @@ fun ProductEditScreen(
                             )
                         }
                     }
+                    Text("Mức giá", style = MaterialTheme.typography.labelLarge, color = HitasColors.InkMuted)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         PriceTier.entries.forEach { t ->
                             FilterChip(
@@ -184,6 +185,7 @@ fun ProductEditScreen(
                             )
                         }
                     }
+                    Text("Cách tính", style = MaterialTheme.typography.labelLarge, color = HitasColors.InkMuted)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FilterChip(
                             selected = selectedKind == PriceKind.FIXED,
@@ -197,6 +199,7 @@ fun ProductEditScreen(
                         )
                     }
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Giá trị áp dụng", style = MaterialTheme.typography.labelLarge, color = HitasColors.InkMuted)
                         OutlinedTextField(
                             value = priceValue,
                             onValueChange = { priceValue = it },

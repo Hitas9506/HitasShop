@@ -13,6 +13,7 @@ import com.example.hitasshop.domain.model.ColumnMapping
 import com.example.hitasshop.domain.model.Product
 import com.example.hitasshop.domain.model.Supplier
 import com.example.hitasshop.domain.repo.CostUpdate
+import com.example.hitasshop.domain.repo.SupplierCodeLink
 import com.example.hitasshop.domain.repo.ProductRepository
 import com.example.hitasshop.domain.repo.SupplierRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -103,12 +104,11 @@ class PriceImportViewModel @Inject constructor(
         val sid = s.selectedSupplierId ?: return 0
         val sup = supplierList.find { it.id == sid } ?: return 0
         val approved = s.plan.changes.filter { it.product.id in s.approvedIds }
-        products.updateCosts(approved.map { CostUpdate(it.product.id, it.newCost) })
-        for (c in approved) {
-            if (c.matchedBy == MatchKey.NAME) {
-                products.linkSupplierCode(c.product.id, sid, c.row.code)
-            }
-        }
+        if (approved.isEmpty()) return 0
+        products.applyPriceImport(
+            updates = approved.map { CostUpdate(it.product.id, it.newCost) },
+            links = approved.filter { it.matchedBy == MatchKey.NAME }.map { SupplierCodeLink(it.product.id, sid, it.row.code) },
+        )
         suppliers.upsert(sup.copy(importMapping = s.mapping))
         _state.update { it.copy(appliedCount = approved.size) }
         return approved.size

@@ -48,6 +48,22 @@ class ReportTest {
     }
 
     @Test
+    fun `month range uses end exclusive first day of next month`() {
+        val (from, to) = Report.monthRange(YearMonth.of(2024, 2), ZoneId.of("Asia/Ho_Chi_Minh"))
+        assertEquals(Instant.parse("2024-01-31T17:00:00Z"), from)
+        assertEquals(Instant.parse("2024-02-29T17:00:00Z"), to)
+    }
+
+    @Test
+    fun `reversed report range is rejected`() {
+        val start = Instant.parse("2026-12-06T00:00:00Z")
+        val end = Instant.parse("2026-12-05T00:00:00Z")
+        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
+            Report.validateRange(start, end)
+        }
+    }
+
+    @Test
     fun `empty list is all zero`() {
         assertEquals(Summary(0, 0, 0, 0), Report.summarize(emptyList()))
     }

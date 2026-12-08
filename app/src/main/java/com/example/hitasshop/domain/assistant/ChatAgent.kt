@@ -4,6 +4,7 @@ import com.example.hitasshop.domain.VndFormat
 import com.example.hitasshop.domain.model.PriceTier
 import com.example.hitasshop.domain.repo.ProductRepository
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.serialization.json.JsonObject
 import java.time.Clock
@@ -76,7 +77,7 @@ class ChatAgent(
         val sources = linkedSetOf<SourceRef>()
 
         repeat(MAX_TOOL_ROUNDS) {
-            val result = gateway.generate(AssistantPrompt.SYSTEM, history.toList(), AssistantTools.specs)
+            val result = generateWithRetry(history.toList())
             val err = result.exceptionOrNull()
             if (err != null) {
                 if (err is CancellationException) throw err
@@ -106,6 +107,21 @@ class ChatAgent(
         return AgentAnswer(GIVE_UP_TEXT, sources.toList(), usedFallback = false)
     }
 
+
+    private suspend fun generateWithRetry(history: List<ModelMessage>): Result<ModelReply> {
+        var last: Result<ModelReply> = Result.failure(IllegalStateException("No gateway attempt"))
+        repeat(MAX_GATEWAY_ATTEMPTS) { attempt ->
+            last = gateway.generate(AssistantPrompt.SYSTEM, history, AssistantTools.specs)
+            val error = last.exceptionOrNull()
+            if (error == null || error is CancellationException || !isTransient(error)) return last
+            if (attempt + 1 < MAX_GATEWAY_ATTEMPTS) delay(RETRY_DELAY_MS * (attempt + 1))
+        }
+        return last
+    }
+
+    private fun isTransient(error: Throwable): Boolean =
+        error is java.io.IOException || error is java.util.concurrent.TimeoutException
+
     private suspend fun fallback(prefix: String, userText: String): AgentAnswer {
         val all = products.observeAll().first()
         val matched = ProductMatcher.search(userText, all, limit = 1).firstOrNull()
@@ -127,6 +143,8 @@ class ChatAgent(
 
     companion object {
         const val MAX_TOOL_ROUNDS = 4
+        const val MAX_GATEWAY_ATTEMPTS = 3
+        const val RETRY_DELAY_MS = 100L
         const val GIVE_UP_TEXT = "Mình chưa tra cứu được đủ dữ liệu. Bạn hỏi cụ thể hơn giúp mình nhé."
         const val UNAVAILABLE_TEXT = "Trợ lý AI đang không khả dụng."
         const val QUOTA_TEXT = "Đã hết lượt hỏi trợ lý hôm nay. Mai bạn hỏi tiếp nhé."

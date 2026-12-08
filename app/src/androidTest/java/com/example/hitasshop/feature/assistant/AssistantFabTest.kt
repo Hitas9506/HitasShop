@@ -13,7 +13,7 @@ class AssistantFabTest {
     val rule = createComposeRule()
 
     @Test
-    fun `shown and clickable when visible`() {
+    fun shownAndClickableWhenVisible() {
         var clicks = 0
         rule.setContent { AssistantFab(visible = true, onClick = { clicks++ }) }
         rule.onNodeWithTag("assistant_fab").assertIsDisplayed().performClick()
@@ -21,7 +21,7 @@ class AssistantFabTest {
     }
 
     @Test
-    fun `not drawn when hidden`() {
+    fun notDrawnWhenHidden() {
         rule.setContent { AssistantFab(visible = false, onClick = {}) }
         rule.onNodeWithTag("assistant_fab").assertDoesNotExist()
     }

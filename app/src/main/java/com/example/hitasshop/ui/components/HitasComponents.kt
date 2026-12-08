@@ -18,12 +18,15 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.offset
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.core.spring
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupProperties
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -50,10 +53,13 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -64,6 +70,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.unit.sp
@@ -224,25 +231,11 @@ fun FloatingPillNavBar(
     Box(
         modifier = modifier
             .fillMaxWidth()
+            .height(92.dp)
             .navigationBarsPadding()
             .padding(horizontal = 16.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center,
     ) {
-        AnimatedVisibility(
-            visible = expanded,
-            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 8.dp, bottom = 70.dp),
-            enter = fadeIn() + scaleIn(animationSpec = spring()),
-            exit = fadeOut() + scaleOut(),
-        ) {
-            Column(
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                horizontalAlignment = Alignment.End,
-            ) {
-                ExpandedNavItem("Nhập hàng", Icons.Default.ShoppingCart) { expanded = false; onSelectRoute("purchase") }
-                ExpandedNavItem("Kho", Icons.Default.List) { expanded = false; onSelectRoute("catalog") }
-                ExpandedNavItem("Công nợ", Icons.Default.Person) { expanded = false; onSelectRoute("parties") }
-            }
-        }
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
@@ -258,11 +251,8 @@ fun FloatingPillNavBar(
             border = BorderStroke(0.5.dp, HitasColors.GlassBorder),
         ) {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 8.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceEvenly,
             ) {
                 HitasBottomTabs.take(2).forEach { tab ->
                     NavTabItem(
@@ -272,21 +262,24 @@ fun FloatingPillNavBar(
                         modifier = Modifier.weight(1f),
                     )
                 }
-
-                Spacer(Modifier.width(64.dp))
-
+                Spacer(Modifier.weight(1f))
                 NavTabItem(
                     tab = HitasBottomTabs[2],
                     selected = currentRoute == HitasBottomTabs[2].route,
                     onClick = { onSelectRoute(HitasBottomTabs[2].route) },
                     modifier = Modifier.weight(1f),
                 )
-                NavTabItem(
-                    tab = NavTab("more", "Tính năng khác", Icons.Default.Add),
-                    selected = expanded,
-                    onClick = { expanded = !expanded },
-                    modifier = Modifier.weight(1f),
-                )
+                Box(
+                    modifier = Modifier.weight(1f).height(52.dp).clip(RoundedCornerShape(16.dp)).clickable { expanded = !expanded },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Add,
+                        contentDescription = "Mở tính năng khác",
+                        tint = HitasColors.Ink,
+                        modifier = Modifier.size(28.dp).rotate(if (expanded) 45f else 0f),
+                    )
+                }
             }
         }
 
@@ -328,6 +321,26 @@ fun FloatingPillNavBar(
                 )
             }
         }
+        if (expanded) {
+            Popup(
+                alignment = Alignment.BottomEnd,
+                offset = IntOffset(-48, -292),
+                onDismissRequest = { expanded = false },
+                properties = PopupProperties(focusable = true),
+            ) {
+                Column(
+                    modifier = Modifier.width(48.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    ExpandedNavItem("Công nợ", Icons.Default.Person, onClick = { expanded = false; onSelectRoute("parties") })
+                    ExpandedNavItem("Nhập giá Excel", Icons.Default.List, onClick = { expanded = false; onSelectRoute("import/prices") })
+                    ExpandedNavItem("Nhập hàng", Icons.Default.ShoppingCart, onClick = { expanded = false; onSelectRoute("purchase") })
+                    ExpandedNavItem("Chatbot", Icons.Default.Person, onAssistantClick)
+                }
+            }
+        }
+
     }
 }
 
@@ -335,17 +348,24 @@ fun FloatingPillNavBar(
 private fun NavTabItem(tab: NavTab, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val color = if (selected) HitasColors.Ink else HitasColors.IconInactive
     Box(modifier = modifier.height(52.dp).clip(RoundedCornerShape(16.dp)).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
-        Icon(imageVector = tab.icon, contentDescription = tab.label, tint = color, modifier = Modifier.size(24.dp))
+        if (selected) Box(Modifier.size(42.dp).background(HitasColors.GlassStrong, CircleShape).border(1.dp, HitasColors.GlassBorder, CircleShape))
+        Icon(imageVector = tab.icon, contentDescription = tab.label, tint = color, modifier = Modifier.size(24.dp).rotate(if (tab.route == "more" && selected) 45f else 0f))
     }
 }
 
 @Composable
 private fun ExpandedNavItem(label: String, icon: ImageVector, onClick: () -> Unit) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(modifier = Modifier.size(48.dp).clip(CircleShape).background(HitasColors.GlassStrong).border(1.dp, HitasColors.GlassBorder, CircleShape).shadow(10.dp, CircleShape).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
-            Icon(icon, contentDescription = label, tint = HitasColors.OnAccent)
-        }
-        Text(label, style = MaterialTheme.typography.labelSmall, color = HitasColors.Ink)
+    Box(
+        modifier = Modifier
+            .size(48.dp)
+            .clip(CircleShape)
+            .background(HitasColors.GlassStrong)
+            .border(1.dp, HitasColors.GlassBorder, CircleShape)
+            .shadow(10.dp, CircleShape)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, contentDescription = label, tint = HitasColors.Ink)
     }
 }
 
@@ -584,13 +604,4 @@ fun OutlinedPillButton(
         )
     }
 }
-
-
-
-
-
-
-
-
-
 

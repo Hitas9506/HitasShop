@@ -8,6 +8,7 @@ import com.example.hitasshop.domain.import.StockImportPlanner
 import com.example.hitasshop.domain.import.StockPlan
 import com.example.hitasshop.domain.model.Product
 import com.example.hitasshop.domain.repo.ProductRepository
+import com.example.hitasshop.domain.repo.StockAdjustmentWrite
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -47,12 +48,11 @@ class StockImportViewModel @Inject constructor(
 
     suspend fun apply() {
         val plan = _state.value.plan
-        for (n in plan.newProducts) {
-            products.upsert(n.product)
-        }
-        for (a in plan.adjustments) {
-            products.adjustStock(a.productId, a.deltaBase, a.deltaValue, "Nạp tồn ban đầu")
-        }
+        if (plan.skipped.isNotEmpty()) return
+        products.applyStockImport(
+            newProducts = plan.newProducts.map { it.product },
+            adjustments = plan.adjustments.map { StockAdjustmentWrite(it.productId, it.deltaBase, it.deltaValue, "Nạp tồn ban đầu") },
+        )
         _state.update { it.copy(applied = true) }
     }
 }

@@ -61,7 +61,7 @@ class FirestoreRepositoriesTest {
                 name,
             )
         return FirebaseFirestore.getInstance(app).apply {
-            useEmulator("10.0.2.2", 8080)
+            useEmulator("127.0.0.1", 8080)
         }
     }
 

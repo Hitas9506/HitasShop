@@ -15,7 +15,7 @@ import org.junit.Test
 @Ignore("Requires network, Firebase AI Logic enabled, and App Check")
 class FirebaseAiModelGatewayTest {
     @Test
-    fun `gemini answers a plain greeting`() = runBlocking {
+    fun geminiAnswersPlainGreeting() = runBlocking {
         val r = FirebaseAiModelGateway().generate(
             AssistantPrompt.SYSTEM,
             listOf(ModelMessage(Role.USER, listOf(ModelPart.Text("Xin chào")))),
@@ -25,7 +25,7 @@ class FirebaseAiModelGatewayTest {
     }
 
     @Test
-    fun `gemini asks for the search tool when stock is requested`() = runBlocking {
+    fun geminiRequestsSearchForStock() = runBlocking {
         val r = FirebaseAiModelGateway().generate(
             AssistantPrompt.SYSTEM,
             listOf(ModelMessage(Role.USER, listOf(ModelPart.Text("Dây điện 2.5 còn bao nhiêu?")))),

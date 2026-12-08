@@ -13,6 +13,8 @@ import com.example.hitasshop.domain.model.PurchaseInvoice
 import com.example.hitasshop.domain.model.SaleInvoice
 import com.example.hitasshop.domain.model.Supplier
 import com.example.hitasshop.domain.repo.CostUpdate
+import com.example.hitasshop.domain.repo.StockAdjustmentWrite
+import com.example.hitasshop.domain.repo.SupplierCodeLink
 import com.example.hitasshop.domain.repo.CustomerRepository
 import com.example.hitasshop.domain.repo.PaymentRepository
 import com.example.hitasshop.domain.repo.ProductRepository
@@ -80,6 +82,37 @@ class InMemoryStore :
         }
     }
 
+    override suspend fun applyPriceImport(updates: List<CostUpdate>, links: List<SupplierCodeLink>) {
+        if (updates.isEmpty() && links.isEmpty()) return
+        val snapshot = products.value.toMutableMap()
+        updates.forEach { u ->
+            val current = snapshot[u.productId] ?: error("Missing product: ${u.productId}")
+            snapshot[u.productId] = current.copy(currentCost = u.cost)
+        }
+        links.forEach { l ->
+            val current = snapshot[l.productId] ?: error("Missing product: ${l.productId}")
+            snapshot[l.productId] = current.copy(supplierCodes = current.supplierCodes + (l.supplierId to l.code))
+        }
+        products.value = snapshot
+    }
+
+    override suspend fun applyStockImport(newProducts: List<Product>, adjustments: List<StockAdjustmentWrite>) {
+        if (newProducts.isEmpty() && adjustments.isEmpty()) return
+        val snapshot = products.value.toMutableMap()
+        newProducts.forEach { product ->
+            val id = product.id.ifBlank { UUID.randomUUID().toString() }
+            snapshot[id] = product.copy(id = id)
+        }
+        adjustments.forEach { adj ->
+            val current = snapshot[adj.productId] ?: error("Missing product: ${adj.productId}")
+            snapshot[adj.productId] = current.copy(
+                stockBase = current.stockBase + adj.deltaBase,
+                stockValue = current.stockValue + adj.deltaValue,
+            )
+        }
+        products.value = snapshot
+    }
+
     override suspend fun getCustomer(id: String): Customer? = customers.value[id]
     override suspend fun upsert(c: Customer): String {
         val id = c.id.ifBlank { UUID.randomUUID().toString() }
@@ -95,6 +128,7 @@ class InMemoryStore :
     }
 
     override suspend fun commit(ok: SaleOutcome.Ok) {
+        if (sales.value.containsKey(ok.invoice.id)) return
         applyStockEffects(ok.stockEffects)
         ok.invoice.customerId?.let { cid ->
             if (ok.customerBalanceDelta != 0L) {
@@ -116,6 +150,7 @@ class InMemoryStore :
         purchases.map { map -> map.values.filter { !it.createdAt.isBefore(from) && it.createdAt.isBefore(to) } }
 
     override suspend fun commit(ok: PurchaseOutcome.Ok) {
+        if (purchases.value.containsKey(ok.invoice.id)) return
         applyStockEffects(ok.stockEffects)
         if (ok.supplierBalanceDelta != 0L) {
             val sid = ok.invoice.supplierId

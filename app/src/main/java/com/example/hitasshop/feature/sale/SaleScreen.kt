@@ -290,7 +290,7 @@ fun SaleScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 160.dp),
+                    .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 320.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 HorizontalDivider(color = HitasColors.Border, thickness = 1.dp)

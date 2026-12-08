@@ -10,6 +10,7 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -29,6 +30,7 @@ import com.example.hitasshop.feature.catalog.ProductListScreen
 import com.example.hitasshop.feature.dashboard.DashboardScreen
 import com.example.hitasshop.feature.importer.PriceImportScreen
 import com.example.hitasshop.feature.importer.StockImportScreen
+import com.example.hitasshop.feature.assistant.AssistantScreen
 import com.example.hitasshop.feature.invoice.InvoiceScreen
 import com.example.hitasshop.feature.parties.CustomerEditScreen
 import com.example.hitasshop.feature.parties.PartiesScreen
@@ -36,17 +38,51 @@ import com.example.hitasshop.feature.parties.PartyDetailScreen
 import com.example.hitasshop.feature.parties.SupplierEditScreen
 import com.example.hitasshop.feature.purchase.PurchaseScreen
 import com.example.hitasshop.feature.sale.SaleScreen
+import com.example.hitasshop.data.firestore.StarterProductSeeder
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.ViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import com.example.hitasshop.ui.components.FloatingPillNavBar
 import com.example.hitasshop.ui.components.HitasBottomTabs
 import com.example.hitasshop.ui.theme.HitasColors
 
+@HiltViewModel
+class StoreSeedViewModel @Inject constructor(
+    private val seeder: StarterProductSeeder,
+) : ViewModel() {
+    sealed interface State {
+        data object Idle : State
+        data object Loading : State
+        data class Completed(val result: StarterProductSeeder.Result) : State
+    }
+
+    private val _state = MutableStateFlow<State>(State.Idle)
+    val state: StateFlow<State> = _state.asStateFlow()
+
+    suspend fun seed() {
+        if (_state.value is State.Loading) return
+        _state.value = State.Loading
+        _state.value = State.Completed(seeder.seedIfNeeded())
+    }
+
+    suspend fun retry() {
+        _state.value = State.Idle
+        seed()
+    }
+}
+
 @Composable
-fun StoreNavigation(onSignOut: () -> Unit = {}) {
+fun StoreNavigation(onSignOut: () -> Unit = {}, seedViewModel: StoreSeedViewModel = hiltViewModel()) {
     val navController = rememberNavController()
     val backStack by navController.currentBackStackEntryAsState()
     val route = backStack?.destination?.route
     val topRoutes = remember { HitasBottomTabs.map { it.route }.toSet() }
     var showAssistantDialog by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { seedViewModel.seed() }
 
     Box(modifier = Modifier.fillMaxSize()) {
         NavHost(
@@ -54,6 +90,9 @@ fun StoreNavigation(onSignOut: () -> Unit = {}) {
             startDestination = "dashboard",
             modifier = Modifier.fillMaxSize(),
         ) {
+            composable("assistant") {
+                AssistantScreen(onBack = { navController.popBackStack() })
+            }
             composable("dashboard") {
                 DashboardScreen(
                     onImportExcel = { navController.navigate("import/prices") },
@@ -135,14 +174,6 @@ fun StoreNavigation(onSignOut: () -> Unit = {}) {
             }
         }
 
-        FloatingActionButton(
-            onClick = { showAssistantDialog = true },
-            containerColor = HitasColors.Ink,
-            contentColor = HitasColors.OnAccent,
-            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 18.dp, bottom = if (route == "sale") 220.dp else 156.dp),
-        ) {
-            Icon(Icons.Default.Person, contentDescription = "Mở chatbot")
-        }
 
         if (route in topRoutes) {
             FloatingPillNavBar(
@@ -154,25 +185,11 @@ fun StoreNavigation(onSignOut: () -> Unit = {}) {
                         restoreState = true
                     }
                 },
-                onAssistantClick = { showAssistantDialog = true },
-                onCameraClick = { showAssistantDialog = true },
+                onAssistantClick = { navController.navigate("assistant") },
+                onCameraClick = { navController.navigate("assistant") },
                 modifier = Modifier.align(Alignment.BottomCenter),
             )
         }
     }
 
-    if (showAssistantDialog) {
-        AlertDialog(
-            onDismissRequest = { showAssistantDialog = false },
-            containerColor = HitasColors.Background,
-            title = { Text("Trợ lý AI HitasShop") },
-            text = { Text("Chatbot gợi ý hàng thay thế và hỏi đáp dữ liệu sẽ ra mắt ở Giai đoạn 2.") },
-            confirmButton = {
-                TextButton(onClick = { showAssistantDialog = false }) {
-                    Text("Đóng", color = HitasColors.Accent)
-                }
-            },
-        )
-    }
 }
-

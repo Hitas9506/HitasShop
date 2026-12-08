@@ -15,6 +15,8 @@ import com.example.hitasshop.domain.model.PurchaseInvoice
 import com.example.hitasshop.domain.model.SaleInvoice
 import com.example.hitasshop.domain.model.Supplier
 import com.example.hitasshop.domain.repo.CostUpdate
+import com.example.hitasshop.domain.repo.StockAdjustmentWrite
+import com.example.hitasshop.domain.repo.SupplierCodeLink
 import com.example.hitasshop.domain.repo.CustomerRepository
 import com.example.hitasshop.domain.repo.PaymentRepository
 import com.example.hitasshop.domain.repo.ProductRepository
@@ -106,6 +108,51 @@ class FirestoreProductRepository @Inject constructor(
         )
         batch.awaitCommit()
     }
+
+    override suspend fun applyPriceImport(updates: List<CostUpdate>, links: List<SupplierCodeLink>) {
+        if (updates.isEmpty() && links.isEmpty()) return
+        val batch = db.batch()
+        updates.forEach { u ->
+            batch.update(col.document(u.productId), "currentCost", u.cost.toMap())
+        }
+        links.forEach { l ->
+            batch.update(col.document(l.productId), "supplierCodes.${l.supplierId}", l.code)
+        }
+        batch.awaitCommit()
+    }
+
+    override suspend fun applyStockImport(newProducts: List<Product>, adjustments: List<StockAdjustmentWrite>) {
+        if (newProducts.isEmpty() && adjustments.isEmpty()) return
+        val batch = db.batch()
+        val now = Instant.now()
+        newProducts.forEach { product ->
+            val ref = col.docOrNew(product.id)
+            batch.set(ref, product.copy(id = ref.id).toMap())
+        }
+        adjustments.forEach { adj ->
+            batch.update(
+                col.document(adj.productId),
+                mapOf(
+                    "stockBase" to FieldValue.increment(adj.deltaBase),
+                    "stockValue" to FieldValue.increment(adj.deltaValue),
+                ),
+            )
+            val movRef = db.collection(paths.movements).document()
+            batch.set(
+                movRef,
+                Mappers.movementMap(
+                    productId = adj.productId,
+                    type = "ADJUSTMENT",
+                    deltaBase = adj.deltaBase,
+                    deltaValue = adj.deltaValue,
+                    refId = movRef.id,
+                    note = adj.note,
+                    createdAt = now,
+                ),
+            )
+        }
+        batch.awaitCommit()
+    }
 }
 
 class FirestoreCustomerRepository @Inject constructor(
@@ -155,38 +202,25 @@ class FirestoreSaleRepository @Inject constructor(
     private val col get() = db.collection(paths.sales)
 
     override suspend fun commit(ok: SaleOutcome.Ok) {
-        val batch = db.batch()
-        batch.set(col.document(ok.invoice.number), ok.invoice.toMap())
-        for (e in ok.stockEffects) {
-            batch.update(
-                db.collection(paths.products).document(e.productId),
-                mapOf(
-                    "stockBase" to FieldValue.increment(e.deltaBase),
-                    "stockValue" to FieldValue.increment(e.deltaValue),
-                ),
-            )
-            batch.set(
-                db.collection(paths.movements).document(),
-                Mappers.movementMap(
-                    productId = e.productId,
-                    type = "SALE",
-                    deltaBase = e.deltaBase,
-                    deltaValue = e.deltaValue,
-                    refId = ok.invoice.number,
-                    note = "",
-                    createdAt = ok.invoice.createdAt,
-                ),
-            )
-        }
-        val cid = ok.invoice.customerId
-        if (cid != null && ok.customerBalanceDelta != 0L) {
-            batch.update(
-                db.collection(paths.customers).document(cid),
-                "balance",
-                FieldValue.increment(ok.customerBalanceDelta),
-            )
-        }
-        batch.awaitCommit()
+        db.runTransaction { transaction ->
+            val invoiceRef = col.document(ok.invoice.number)
+            if (transaction.get(invoiceRef).exists()) return@runTransaction null
+            ok.stockEffects.forEach { effect ->
+                val productRef = db.collection(paths.products).document(effect.productId)
+                val product = transaction.get(productRef)
+                transaction.update(productRef, "stockBase", (product.getLong("stockBase") ?: 0L) + effect.deltaBase, "stockValue", (product.getLong("stockValue") ?: 0L) + effect.deltaValue)
+                transaction.set(db.collection(paths.movements).document("${ok.invoice.number}-${effect.productId}"), Mappers.movementMap(effect.productId, "SALE", effect.deltaBase, effect.deltaValue, ok.invoice.number, "", ok.invoice.createdAt))
+            }
+            ok.invoice.customerId?.let { cid ->
+                if (ok.customerBalanceDelta != 0L) {
+                    val ref = db.collection(paths.customers).document(cid)
+                    val customer = transaction.get(ref)
+                    transaction.update(ref, "balance", (customer.getLong("balance") ?: 0L) + ok.customerBalanceDelta)
+                }
+            }
+            transaction.set(invoiceRef, ok.invoice.toMap())
+            null
+        }.await()
     }
 
     override suspend fun getSale(id: String): SaleInvoice? {
@@ -197,6 +231,7 @@ class FirestoreSaleRepository @Inject constructor(
     override fun observeSalesBetween(from: Instant, to: Instant): Flow<List<SaleInvoice>> =
         col.whereGreaterThanOrEqualTo("createdAt", from.toTimestamp())
             .whereLessThan("createdAt", to.toTimestamp())
+            .limit(1000)
             .observeSnapshots(Mappers::toSaleInvoice)
 }
 
@@ -207,43 +242,31 @@ class FirestorePurchaseRepository @Inject constructor(
     private val col get() = db.collection(paths.purchases)
 
     override suspend fun commit(ok: PurchaseOutcome.Ok) {
-        val batch = db.batch()
-        batch.set(col.document(ok.invoice.number), ok.invoice.toMap())
-        for (e in ok.stockEffects) {
-            val updates = mutableMapOf<String, Any>(
-                "stockBase" to FieldValue.increment(e.deltaBase),
-                "stockValue" to FieldValue.increment(e.deltaValue),
-            )
-            if (e.newCost != null) {
-                updates["currentCost"] = e.newCost.toMap()
+        db.runTransaction { transaction ->
+            val invoiceRef = col.document(ok.invoice.number)
+            if (transaction.get(invoiceRef).exists()) return@runTransaction null
+            ok.stockEffects.forEach { effect ->
+                val productRef = db.collection(paths.products).document(effect.productId)
+                val product = transaction.get(productRef)
+                val updates = mutableMapOf<String, Any>("stockBase" to ((product.getLong("stockBase") ?: 0L) + effect.deltaBase), "stockValue" to ((product.getLong("stockValue") ?: 0L) + effect.deltaValue))
+                effect.newCost?.let { updates["currentCost"] = it.toMap() }
+                transaction.update(productRef, updates)
+                transaction.set(db.collection(paths.movements).document("${ok.invoice.number}-${effect.productId}"), Mappers.movementMap(effect.productId, "PURCHASE", effect.deltaBase, effect.deltaValue, ok.invoice.number, "", ok.invoice.createdAt))
             }
-            batch.update(db.collection(paths.products).document(e.productId), updates)
-            batch.set(
-                db.collection(paths.movements).document(),
-                Mappers.movementMap(
-                    productId = e.productId,
-                    type = "PURCHASE",
-                    deltaBase = e.deltaBase,
-                    deltaValue = e.deltaValue,
-                    refId = ok.invoice.number,
-                    note = "",
-                    createdAt = ok.invoice.createdAt,
-                ),
-            )
-        }
-        if (ok.supplierBalanceDelta != 0L) {
-            batch.update(
-                db.collection(paths.suppliers).document(ok.invoice.supplierId),
-                "balance",
-                FieldValue.increment(ok.supplierBalanceDelta),
-            )
-        }
-        batch.awaitCommit()
+            if (ok.supplierBalanceDelta != 0L) {
+                val ref = db.collection(paths.suppliers).document(ok.invoice.supplierId)
+                val supplier = transaction.get(ref)
+                transaction.update(ref, "balance", (supplier.getLong("balance") ?: 0L) + ok.supplierBalanceDelta)
+            }
+            transaction.set(invoiceRef, ok.invoice.toMap())
+            null
+        }.await()
     }
 
     override fun observePurchasesBetween(from: Instant, to: Instant): Flow<List<PurchaseInvoice>> =
         col.whereGreaterThanOrEqualTo("createdAt", from.toTimestamp())
             .whereLessThan("createdAt", to.toTimestamp())
+            .limit(1000)
             .observeSnapshots(Mappers::toPurchaseInvoice)
 }
 

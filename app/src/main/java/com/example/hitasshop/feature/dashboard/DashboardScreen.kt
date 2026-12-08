@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ExitToApp
 import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.ShoppingCart
@@ -131,7 +130,7 @@ fun DashboardScreen(
                 }
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     QuickActionCard("Công nợ", "Theo dõi", Icons.Default.Person, HitasColors.WarningTint, onOpenParties, Modifier.weight(1f))
-                    QuickActionCard("Thoát", "Đăng xuất", Icons.Default.ExitToApp, HitasColors.AccentTint, onSignOut, Modifier.weight(1f))
+                    QuickActionCard("Kho hàng", "Xem sản phẩm", Icons.Default.ShoppingCart, HitasColors.AccentTint, onOpenCatalog, Modifier.weight(1f))
                 }
             }
         }
